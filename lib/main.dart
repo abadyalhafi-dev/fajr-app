@@ -92,6 +92,8 @@ void main() async {
 
   // When an alarm rings (app open OR launched by the alarm), show our screen.
   Alarm.ringing.listen((alarmSet) {
+    // Track ringing state so startup rescheduling never cancels a live alarm.
+    AlarmService.isRingingNow = alarmSet.alarms.isNotEmpty;
     for (final alarm in alarmSet.alarms) {
       final payload = alarm.payload ?? '';
       final isMain = payload.startsWith(AlarmService.payloadMain);
@@ -127,9 +129,21 @@ class _FajrAppState extends State<FajrApp> {
       try {
         await AlarmService().requestPermissions();
       } catch (_) {}
-      try {
-        await AlarmService().rescheduleAll();
-      } catch (_) {}
+      // If the app was cold-started by an alarm, the Adhan is playing right now.
+      // Rescheduling cancels known alarm IDs, so wait a moment and only
+      // reschedule when nothing is ringing — otherwise we'd cut off the Adhan.
+      await Future.delayed(const Duration(seconds: 2));
+      bool ringing = AlarmService.isRingingNow;
+      if (!ringing) {
+        try {
+          ringing = await Alarm.isRinging();
+        } catch (_) {}
+      }
+      if (!ringing) {
+        try {
+          await AlarmService().rescheduleAll();
+        } catch (_) {}
+      }
       // Give system permission dialogs a moment, then check full-screen alert.
       await Future.delayed(const Duration(milliseconds: 800));
       await _ensureFullScreenIntent();
