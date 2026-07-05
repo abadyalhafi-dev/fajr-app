@@ -15,6 +15,11 @@ class AlarmService {
   final PrayerService _prayer = PrayerService();
   final StorageService _storage = StorageService();
 
+  /// True while an alarm is actively ringing. Used to make sure we never
+  /// reschedule (which cancels known alarm IDs) while an alarm is going off —
+  /// that would stop the very alarm that just woke the phone.
+  static bool isRingingNow = false;
+
   // Bundled sounds (must exist in assets/sounds/).
   static const String _mainSound = 'assets/sounds/adhan_madinah.m4a';
   static const String _preSound = 'assets/sounds/default_alarm.wav';
@@ -61,8 +66,11 @@ class AlarmService {
   Future<void> _cancelKnown() async {
     for (final base in _baseIds.values) {
       for (int day = 0; day < _daysAhead; day++) {
+        final id = base + day;
         try {
-          await Alarm.stop(base + day);
+          // Never cancel an alarm that is ringing right now.
+          if (await Alarm.isRinging(id)) continue;
+          await Alarm.stop(id);
         } catch (_) {}
       }
     }
