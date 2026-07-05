@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:alarm/alarm.dart';
 
 import '../widgets/mosque_logo.dart';
+import '../services/alarm_service.dart';
 import '../theme/app_theme.dart';
 
 /// Full-screen UI shown while an alarm rings. The `alarm` package plays the
@@ -50,9 +51,14 @@ class _AlarmRingingScreenState extends State<AlarmRingingScreen> {
     if (_dismissed) return;
     _dismissed = true;
     await Alarm.stop(widget.alarmId);
+    AlarmService.isRingingNow = false;
     if (mounted) {
       Navigator.of(context).popUntil((route) => route.isFirst);
     }
+    // Now that this alarm is done, refresh the rolling 7-day schedule.
+    try {
+      await AlarmService().rescheduleAll();
+    } catch (_) {}
   }
 
   @override
