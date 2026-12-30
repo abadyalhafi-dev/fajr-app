@@ -1,7 +1,11 @@
+import 'dart:async';
+import 'dart:io';
+
 import 'package:alarm/alarm.dart';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
+import '../l10n/strings.dart';
 import 'alarm_plan.dart';
 import 'prayer_service.dart';
 import 'storage_service.dart';
@@ -18,8 +22,8 @@ class AlarmService {
   final StorageService _storage = StorageService();
 
   // Bundled sounds (must exist in assets/sounds/).
-  static const String _mainSound = 'assets/sounds/adhan_madinah.m4a';
-  static const String _preSound = 'assets/sounds/pre_alarm.m4a';
+  static const String mainSound = 'assets/sounds/adhan_madinah.m4a';
+  static const String preSound = 'assets/sounds/pre_alarm.m4a';
 
   // Payload prefixes so the UI knows which screen text to show.
   static const String payloadMain = 'main:';
@@ -30,6 +34,9 @@ class AlarmService {
 
   /// Time of the last Fajr alarm currently set, or null if there is none.
   final ValueNotifier<DateTime?> fajrSetUntil = ValueNotifier<DateTime?>(null);
+
+  /// How many alarms could not be set in the last pass. 0 = all fine.
+  final ValueNotifier<int> failedCount = ValueNotifier<int>(0);
 
   Future<void>? _init;
 
@@ -56,7 +63,39 @@ class AlarmService {
     }
   }
 
+  /// True when Android allows everything the alarm needs.
+  Future<bool> hasAllPermissions() async =>
+      await Permission.notification.isGranted &&
+      await Permission.scheduleExactAlarm.isGranted &&
+      await Permission.ignoreBatteryOptimizations.isGranted;
+
   // ---------------- Scheduling ----------------
+
+  Timer? _soon;
+
+  /// Applies a changed setting to the alarms. Waits a moment first, so ten
+  /// quick taps cause one update instead of ten.
+  void applySoon() {
+    _soon?.cancel();
+    _soon = Timer(const Duration(milliseconds: 400), _applyNow);
+  }
+
+  /// Called when the app goes to the background, so a change made just before
+  /// leaving is not lost.
+  void applyPending() {
+    if (_soon?.isActive ?? false) {
+      _soon!.cancel();
+      _applyNow();
+    }
+  }
+
+  Future<void> _applyNow() async {
+    try {
+      await rescheduleAll();
+    } catch (_) {
+      // Tried again the next time the app is opened.
+    }
+  }
 
   Future<int>? _running;
   bool _runAgain = false;
@@ -82,6 +121,7 @@ class AlarmService {
         _runAgain = false;
         failed = await _syncOnce();
       } while (_runAgain);
+      failedCount.value = failed;
       return failed;
     } finally {
       _running = null;
@@ -163,17 +203,31 @@ class AlarmService {
       ? _buildAlarm(
           id: p.id,
           when: p.time,
-          title: 'اقترب وقت الفجر',
+          title: trp('notify_almost', {'name': tr('prayer_${p.prayerKey}')}),
           isPreAlarm: true,
           prayerKey: p.prayerKey,
         )
       : _buildAlarm(
           id: p.id,
           when: p.time,
-          title: 'حان وقت ${PrayerService.arabicNames[p.prayerKey]}',
+          title: trp('notify_time', {'name': tr('prayer_${p.prayerKey}')}),
           isPreAlarm: false,
           prayerKey: p.prayerKey,
         );
+
+  /// The sound for one alarm. A chosen file is used only if it is really there;
+  /// a missing file would make the alarm ring in silence.
+  String _soundFor({required bool isPreAlarm, required String prayerKey}) {
+    final builtIn = isPreAlarm ? preSound : mainSound;
+    if (prayerKey != 'fajr') return builtIn;
+    final chosen = _storage.customSoundPath(isPreAlarm: isPreAlarm);
+    if (chosen == null) return builtIn;
+    try {
+      final file = File(chosen);
+      if (file.existsSync() && file.lengthSync() > 0) return chosen;
+    } catch (_) {}
+    return builtIn;
+  }
 
   AlarmSettings _buildAlarm({
     required int id,
@@ -186,7 +240,8 @@ class AlarmService {
     return AlarmSettings(
       id: id,
       dateTime: when,
-      assetAudioPath: isPreAlarm ? _preSound : _mainSound,
+      assetAudioPath:
+          _soundFor(isPreAlarm: isPreAlarm, prayerKey: prayerKey),
       loopAudio: false,
       vibrate: _storage.vibrationEnabled,
       warningNotificationOnKill: false,
@@ -194,7 +249,7 @@ class AlarmService {
       // If another alarm is still sounding, wait for it instead of being
       // dropped. The library's name for this is misleading.
       allowSameSecondScheduling: true,
-      // The pre-alarm sound already rises gently by itself.
+      // The pre-alarm sound that comes with the app already rises gently.
       volumeSettings: isPreAlarm
           ? VolumeSettings.fixed(volume: volume)
           : VolumeSettings.fade(
@@ -203,8 +258,9 @@ class AlarmService {
             ),
       notificationSettings: NotificationSettings(
         title: title,
-        body: 'اضغط لإيقاف المنبه',
-        stopButton: 'إيقاف',
+        body: tr('notify_body'),
+        stopButton: tr('stop'),
+        icon: 'ic_notification',
       ),
       payload: '${isPreAlarm ? payloadPre : payloadMain}$prayerKey',
     );
@@ -223,14 +279,14 @@ class AlarmService {
     final pre = await _trySet(_buildAlarm(
       id: _testPreId,
       when: now.add(const Duration(minutes: 1)),
-      title: 'تجربة التنبيه المبكر',
+      title: trp('notify_almost', {'name': tr('prayer_fajr')}),
       isPreAlarm: true,
       prayerKey: 'fajr',
     ));
     final main = await _trySet(_buildAlarm(
       id: _testMainId,
       when: now.add(const Duration(minutes: 3)),
-      title: 'تجربة الأذان',
+      title: trp('notify_time', {'name': tr('prayer_fajr')}),
       isPreAlarm: false,
       prayerKey: 'fajr',
     ));

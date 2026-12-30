@@ -43,7 +43,7 @@ class LocationService {
       // home screen shows where the user actually is (not the old label).
       final name = _nearestCityName(pos.latitude, pos.longitude);
       await _storage.saveLocation(pos.latitude, pos.longitude, name);
-      return LocationResult(true, trp('loc_updated', {'city': name}));
+      return LocationResult(true, trp('loc_updated', {'city': displayCity(name)}));
     } catch (e) {
       return LocationResult(false, tr('loc_failed') + e.toString());
     }

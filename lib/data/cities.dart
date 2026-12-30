@@ -1,3 +1,5 @@
+import '../l10n/strings.dart';
+
 /// A city with coordinates for offline prayer-time calculation.
 class CityEntry {
   final String ar; // Arabic name
@@ -6,7 +8,7 @@ class CityEntry {
   final double lng;
   const CityEntry(this.ar, this.en, this.lat, this.lng);
 
-  String get label => '$ar  $en';
+  String get label => _byLanguage(ar, en);
 }
 
 class CountryEntry {
@@ -15,7 +17,21 @@ class CountryEntry {
   final List<CityEntry> cities;
   const CountryEntry(this.ar, this.en, this.cities);
 
-  String get label => '$ar  $en';
+  String get label => _byLanguage(ar, en);
+}
+
+/// Arabic names for the languages written in Arabic letters, English for the
+/// others.
+String _byLanguage(String ar, String en) => isRtlLang(appLang.value) ? ar : en;
+
+/// The saved city is stored by its Arabic name. This gives the name to show.
+String displayCity(String savedName) {
+  for (final country in kCountries) {
+    for (final city in country.cities) {
+      if (city.ar == savedName) return city.label;
+    }
+  }
+  return savedName;
 }
 
 /// Curated list: thorough across the Middle East & North Africa, plus major

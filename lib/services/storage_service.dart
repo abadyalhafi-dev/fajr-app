@@ -33,16 +33,31 @@ class StorageService {
   }
 
   // ---------------- Sounds ----------------
-  static const _kFajrSound = 'sound_fajr';
-  static const _kPreSound = 'sound_pre';
+  // New names on purpose. Older versions saved a choice that was never used,
+  // and an old forgotten choice must not suddenly replace the adhan.
+  static String _soundKey(bool isPreAlarm, String part) =>
+      'sound_v2_${isPreAlarm ? 'pre' : 'fajr'}_$part';
 
-  String? get fajrSoundPath => _prefs.getString(_kFajrSound);
-  String? get preAlarmSoundPath => _prefs.getString(_kPreSound);
+  /// The chosen sound file, or null for the sound that comes with the app.
+  String? customSoundPath({required bool isPreAlarm}) =>
+      _prefs.getString(_soundKey(isPreAlarm, 'path'));
 
-  Future<void> setFajrSound(String path) =>
-      _prefs.setString(_kFajrSound, path);
-  Future<void> setPreAlarmSound(String path) =>
-      _prefs.setString(_kPreSound, path);
+  /// The file's name as it was on the phone, for showing in the settings.
+  String? customSoundName({required bool isPreAlarm}) =>
+      _prefs.getString(_soundKey(isPreAlarm, 'name'));
+
+  Future<void> setCustomSound(
+      {required bool isPreAlarm,
+      required String path,
+      required String name}) async {
+    await _prefs.setString(_soundKey(isPreAlarm, 'name'), name);
+    await _prefs.setString(_soundKey(isPreAlarm, 'path'), path);
+  }
+
+  Future<void> clearCustomSound({required bool isPreAlarm}) async {
+    await _prefs.remove(_soundKey(isPreAlarm, 'path'));
+    await _prefs.remove(_soundKey(isPreAlarm, 'name'));
+  }
 
   // ---------------- Prayer alarm toggles ----------------
   // Fajr is always on. Others default OFF.

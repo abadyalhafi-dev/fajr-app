@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@android:color/black" />
+    <item android:drawable="@color/brand_purple" />
+    <item android:width="288dp" android:height="288dp" android:gravity="center"
+        android:drawable="@drawable/splash_logo" />
+    <item android:width="200dp" android:height="80dp" android:gravity="bottom|center_horizontal"
+        android:bottom="60dp" android:drawable="@drawable/splash_name" />
 </layer-list>

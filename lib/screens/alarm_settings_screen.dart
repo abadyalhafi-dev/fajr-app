@@ -1,16 +1,24 @@
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:path_provider/path_provider.dart';
-import 'dart:io';
 
-import '../services/storage_service.dart';
+import '../l10n/strings.dart';
 import '../services/alarm_plan.dart';
 import '../services/alarm_service.dart';
-import '../l10n/strings.dart';
+import '../services/prayer_service.dart';
+import '../services/sound_service.dart';
+import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
+import '../widgets/drawings.dart';
+import '../widgets/ui.dart';
 
+/// The Alarm tab. Every change is saved and applied to the alarms by itself.
 class AlarmSettingsScreen extends StatefulWidget {
-  const AlarmSettingsScreen({super.key});
+  /// False while another tab is showing.
+  final bool isOpen;
+
+  /// Replaced in tests to show the screen at a chosen time.
+  final DateTime Function() clock;
+  const AlarmSettingsScreen(
+      {super.key, this.isOpen = true, this.clock = DateTime.now});
 
   @override
   State<AlarmSettingsScreen> createState() => _AlarmSettingsScreenState();
@@ -19,9 +27,10 @@ class AlarmSettingsScreen extends StatefulWidget {
 class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
   final StorageService _storage = StorageService();
   final AlarmService _alarm = AlarmService();
+  final PrayerService _prayer = PrayerService();
+  final SoundService _sounds = SoundService.instance;
 
-  // All five prayers, each individually toggleable. Fajr defaults ON.
-  final List<String> _prayerKeys = const [
+  static const List<String> _prayerKeys = [
     'fajr',
     'dhuhr',
     'asr',
@@ -29,318 +38,375 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
     'isha',
   ];
 
-  // Follows the finger; saved when the slider is released.
+  // These follow the finger; saved when the slider is released.
   late double _volume = _storage.alarmVolume;
+  late double _preMinutes = _storage.preAlarmMinutes.toDouble();
 
-  void _showMessage(String text, {bool isError = false}) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(text,
-            style: const TextStyle(
-                color: Colors.white, fontWeight: FontWeight.w700)),
-        backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
-        duration: Duration(seconds: isError ? 8 : 5),
-      ),
-    );
-  }
+  bool _choosing = false;
 
-  Future<void> _applyVolume(double value) async {
-    try {
-      await _storage.setAlarmVolume(value);
-      final failed = await _alarm.rescheduleAll();
-      if (failed > 0) {
-        _showMessage(trp('alarms_failed', {'n': '$failed'}), isError: true);
-      }
-    } catch (e) {
-      _showMessage('${tr('error_prefix')}$e', isError: true);
+  @override
+  void didUpdateWidget(AlarmSettingsScreen old) {
+    super.didUpdateWidget(old);
+    if (old.isOpen && !widget.isOpen) {
+      // After this frame: stopping changes what this screen shows.
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _sounds.stopListening());
     }
   }
 
-  Future<void> _saveAll() async {
-    try {
-      await _alarm.requestPermissions();
-      final failed = await _alarm.rescheduleAll();
-      if (failed > 0) {
-        _showMessage(trp('alarms_failed', {'n': '$failed'}), isError: true);
-      } else {
-        _showMessage(tr('all_alarms_updated'));
+  /// Shows a changed setting at once, then applies it to the alarms.
+  void _changed(Future<void> saving) {
+    setState(() {});
+    saving.then((_) => _alarm.applySoon(), onError: (Object e) {
+      if (mounted) {
+        showMessage(context, '${tr('error_prefix')}$e', isError: true);
       }
-    } catch (e) {
-      _showMessage('${tr('error_prefix')}$e', isError: true);
-    }
+    });
   }
 
   Future<void> _startTest() async {
+    await _sounds.stopListening();
+    var started = false;
     try {
       await _alarm.requestPermissions();
-      if (await _alarm.scheduleTest()) {
-        _showMessage(tr('test_started'));
-      } else {
-        _showMessage(trp('alarms_failed', {'n': '1'}), isError: true);
-      }
-    } catch (e) {
-      _showMessage('${tr('error_prefix')}$e', isError: true);
-    }
-  }
-
-  Future<void> _pickSound({required bool isMain}) async {
-    final result = await FilePicker.platform.pickFiles(
-      type: FileType.audio,
-    );
-    if (result == null || result.files.single.path == null) return;
-
-    final src = File(result.files.single.path!);
-    final dir = await getApplicationDocumentsDirectory();
-    final name = isMain ? 'fajr_adhan' : 'pre_alarm';
-    final ext = result.files.single.extension ?? 'mp3';
-    final dest = File('${dir.path}/$name.$ext');
-    await src.copy(dest.path);
-
-    if (isMain) {
-      await _storage.setFajrSound(dest.path);
+      started = await _alarm.scheduleTest();
+    } catch (_) {}
+    if (!mounted) return;
+    if (started) {
+      showMessage(context, tr('test_started'));
     } else {
-      await _storage.setPreAlarmSound(dest.path);
+      showMessage(context, trp('alarms_failed', {'n': '1'}), isError: true);
     }
-    setState(() {});
   }
 
-  String _fileName(String? path) {
-    if (path == null) return tr('not_selected');
-    return path.split('/').last;
+  Future<void> _chooseSound({required bool isPreAlarm}) async {
+    if (_choosing) return;
+    _choosing = true;
+    try {
+      if (_storage.customSoundPath(isPreAlarm: isPreAlarm) != null) {
+        final original = await _askOriginalOrFile();
+        if (original == null) return;
+        if (original) {
+          await _sounds.useOriginal(isPreAlarm: isPreAlarm);
+          if (mounted) showMessage(context, tr('sound_changed'));
+          return;
+        }
+      }
+      final result = await _sounds.pick(isPreAlarm: isPreAlarm);
+      if (!mounted) return;
+      switch (result) {
+        case PickResult.changed:
+          showMessage(context, tr('sound_changed'));
+        case PickResult.notUsable:
+          showMessage(context, tr('sound_not_usable'), isError: true);
+        case PickResult.cancelled:
+          break;
+      }
+    } catch (_) {
+      if (mounted) showMessage(context, tr('sound_not_usable'), isError: true);
+    } finally {
+      _choosing = false;
+      if (mounted) setState(() {});
+    }
   }
+
+  /// True = original sound, false = a file, null = closed without choosing.
+  Future<bool?> _askOriginalOrFile() => showModalBottomSheet<bool>(
+        context: context,
+        showDragHandle: true,
+        builder: (sheet) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SettingRow(
+                  leading: AppIcon(AppIcons.folder, color: sheet.palette.line),
+                  title: tr('from_phone'),
+                  onTap: () => Navigator.pop(sheet, false),
+                ),
+                SettingRow(
+                  leading: AppIcon(AppIcons.volume, color: sheet.palette.line),
+                  title: tr('back_to_original'),
+                  divider: true,
+                  onTap: () => Navigator.pop(sheet, true),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(tr('alarm_title'))),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-          children: [
-            // ---- Prayer alarms (all five, Fajr included) ----
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(tr('prayers_adhan'),
-                          style: TextStyle(
-                              color: AppTheme.goldSoft,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                    const SizedBox(height: 4),
-                    ..._prayerKeys.map((key) => SwitchListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(tr('prayer_$key'),
-                              style: const TextStyle(color: AppTheme.cream)),
-                          value: _storage.isPrayerAlarmEnabled(key),
-                          onChanged: (v) async {
-                            await _storage.setPrayerAlarmEnabled(key, v);
-                            setState(() {});
-                          },
-                        )),
-                  ],
+      body: Column(
+        children: [
+          TopBlock(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ScreenTitle(tr('alarm_title')),
+                const SizedBox(height: 12),
+                _status(),
+              ],
+            ),
+          ),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+              children: [
+                _failedCard(),
+                _prayersCard(),
+                const SizedBox(height: 14),
+                _preAlarmCard(),
+                const SizedBox(height: 14),
+                _volumeCard(),
+                const SizedBox(height: 14),
+                _soundsCard(),
+                const SizedBox(height: 14),
+                PillButton(
+                  text: tr('test_alarm'),
+                  icon: AppIcons.alarm,
+                  onTap: _startTest,
                 ),
-              ),
+                const SizedBox(height: 12),
+                Text(tr('saves_itself'),
+                    textAlign: TextAlign.center,
+                    style:
+                        TextStyle(fontSize: 14, color: context.palette.muted)),
+              ],
             ),
-
-            const SizedBox(height: 8),
-
-            // ---- Fajr pre-alarm ----
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(tr('fajr_prealarm'),
-                          style: TextStyle(color: AppTheme.cream)),
-                      subtitle: Text(
-                          trp('prealarm_before', {'n': ''}),
-                          style: const TextStyle(color: AppTheme.muted)),
-                      value: _storage.preAlarmEnabled,
-                      onChanged: (v) async {
-                        await _storage.setPreAlarmEnabled(v);
-                        setState(() {});
-                      },
-                    ),
-                    Row(
-                      children: [
-                        Text(tr('minutes_label'),
-                            style: TextStyle(color: AppTheme.muted)),
-                        Expanded(
-                          child: Slider(
-                            min: 5,
-                            max: 45,
-                            divisions: 8,
-                            activeColor: AppTheme.gold,
-                            label: '${_storage.preAlarmMinutes}',
-                            value: _storage.preAlarmMinutes.toDouble(),
-                            onChanged: (v) async {
-                              await _storage.setPreAlarmMinutes(v.round());
-                              setState(() {});
-                            },
-                          ),
-                        ),
-                        Text('${_storage.preAlarmMinutes}',
-                            style: const TextStyle(color: AppTheme.goldSoft)),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            // ---- General (vibration) ----
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary:
-                      const Icon(Icons.vibration, color: AppTheme.gold),
-                  title: Text(tr('vibration_on_alarm'),
-                      style: TextStyle(color: AppTheme.cream)),
-                  value: _storage.vibrationEnabled,
-                  onChanged: (v) async {
-                    await _storage.setVibrationEnabled(v);
-                    setState(() {});
-                  },
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            // ---- Volume ----
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.volume_up, color: AppTheme.gold),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(tr('alarm_volume'),
-                              style: const TextStyle(
-                                  color: AppTheme.cream, fontSize: 16)),
-                        ),
-                        Text('${(_volume * 100).round()}%',
-                            style: const TextStyle(color: AppTheme.goldSoft)),
-                      ],
-                    ),
-                    Slider(
-                      min: kMinAlarmVolume,
-                      max: 1.0,
-                      divisions: 5,
-                      activeColor: AppTheme.gold,
-                      value: _volume,
-                      onChanged: (v) => setState(() => _volume = v),
-                      onChangeEnd: _applyVolume,
-                    ),
-                    Text(tr('alarm_volume_note'),
-                        style: const TextStyle(
-                            color: AppTheme.muted, fontSize: 12)),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 8),
-
-            // ---- Sounds ----
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: Text(tr('sounds'),
-                          style: TextStyle(
-                              color: AppTheme.goldSoft,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700)),
-                    ),
-                    const SizedBox(height: 8),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading:
-                          const Icon(Icons.volume_up, color: AppTheme.gold),
-                      title: Text(tr('fajr_adhan_sound'),
-                          style: TextStyle(color: AppTheme.cream)),
-                      subtitle: Text(_fileName(_storage.fajrSoundPath),
-                          style: const TextStyle(
-                              color: AppTheme.muted, fontSize: 12)),
-                      trailing: const Icon(Icons.folder_open,
-                          color: AppTheme.muted),
-                      onTap: () => _pickSound(isMain: true),
-                    ),
-                    const Divider(color: AppTheme.navyLight),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.notifications_active,
-                          color: AppTheme.gold),
-                      title: Text(tr('prealarm_sound'),
-                          style: TextStyle(color: AppTheme.cream)),
-                      subtitle: Text(_fileName(_storage.preAlarmSoundPath),
-                          style: const TextStyle(
-                              color: AppTheme.muted, fontSize: 12)),
-                      trailing: const Icon(Icons.folder_open,
-                          color: AppTheme.muted),
-                      onTap: () => _pickSound(isMain: false),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-
-            const SizedBox(height: 16),
-            ElevatedButton.icon(
-              onPressed: _saveAll,
-              icon: const Icon(Icons.refresh),
-              label: Text(tr('save_update_alarms')),
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              onPressed: _startTest,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: AppTheme.goldSoft,
-                side: const BorderSide(color: AppTheme.gold),
-              ),
-              icon: const Icon(Icons.alarm_on),
-              label: Text(tr('test_alarm')),
-            ),
-            const SizedBox(height: 12),
-            ValueListenableBuilder<DateTime?>(
-              valueListenable: _alarm.fajrSetUntil,
-              builder: (context, until, _) => until == null
-                  ? const SizedBox.shrink()
-                  : Text(
-                      trp('fajr_set_until', {
-                        'd': '${until.day} ${gregMonthName(until.month)}',
-                      }),
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                          color: AppTheme.muted, fontSize: 13),
-                    ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
+
+  /// When the next Fajr alarm rings, and how far ahead alarms are set.
+  Widget _status() {
+    final on = _storage.isPrayerAlarmEnabled('fajr');
+    final String title;
+    if (on) {
+      final now = widget.clock();
+      var fajr = _prayer.prayersForDate(now).first.time;
+      final isToday = fajr.isAfter(now);
+      if (!isToday) {
+        fajr = _prayer
+            .prayersForDate(DateTime(now.year, now.month, now.day + 1))
+            .first
+            .time;
+      }
+      title = '${tr('prayer_fajr')} ${tr(isToday ? 'today' : 'tomorrow')} '
+          '${clockText(fajr)} ${dayPartShort(fajr)}';
+    } else {
+      title = tr('fajr_alarm_off');
+    }
+
+    return Row(
+      children: [
+        StarIcon(
+            size: 46,
+            fill: on ? Palette.topAmber : null,
+            stroke: on ? null : Palette.onTopMuted),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title,
+                  style: const TextStyle(
+                      fontSize: 22,
+                      height: 1.3,
+                      fontWeight: FontWeight.w800,
+                      color: Palette.onTop)),
+              if (on)
+                ValueListenableBuilder<DateTime?>(
+                  valueListenable: _alarm.fajrSetUntil,
+                  builder: (context, until, _) => until == null
+                      ? const SizedBox.shrink()
+                      : Text(
+                          trp('fajr_set_until', {
+                            'd': '${until.day} ${gregMonthName(until.month)}',
+                          }),
+                          style: const TextStyle(
+                              fontSize: 15,
+                              height: 1.35,
+                              color: Palette.onTopMuted)),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// Stays on screen for as long as some alarms are not set.
+  Widget _failedCard() => ValueListenableBuilder<int>(
+        valueListenable: _alarm.failedCount,
+        builder: (context, failed, _) => failed == 0
+            ? const SizedBox.shrink()
+            : Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: AppCard(
+                  child: SettingRow(
+                    leading: AppIcon(AppIcons.warning,
+                        size: 28, color: context.palette.error),
+                    title: trp('alarms_failed', {'n': '$failed'}),
+                    subtitle: tr('try_again'),
+                    bold: true,
+                    onTap: _alarm.applySoon,
+                  ),
+                ),
+              ),
+      );
+
+  Widget _prayersCard() {
+    final p = context.palette;
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CardTitle(tr('prayers_adhan')),
+          for (final key in _prayerKeys)
+            Builder(builder: (context) {
+              final on = _storage.isPrayerAlarmEnabled(key);
+              final name = tr('prayer_$key');
+              return SettingRow(
+                leading: StarIcon(
+                    size: 18,
+                    fill: on ? p.amber : null,
+                    stroke: on ? null : p.line),
+                title: name,
+                bold: on,
+                divider: key != 'fajr',
+                trailing: AppSwitch(
+                  value: on,
+                  label: name,
+                  onChanged: (v) =>
+                      _changed(_storage.setPrayerAlarmEnabled(key, v)),
+                ),
+              );
+            }),
+        ],
+      ),
+    );
+  }
+
+  Widget _preAlarmCard() {
+    final on = _storage.preAlarmEnabled;
+    String words(double minutes) =>
+        trp('prealarm_before', {'n': '${minutes.round()}'});
+    return AppCard(
+      child: Column(
+        children: [
+          SettingRow(
+            title: tr('fajr_prealarm'),
+            subtitle: words(_preMinutes),
+            bold: true,
+            trailing: AppSwitch(
+              value: on,
+              label: tr('fajr_prealarm'),
+              onChanged: (v) => _changed(_storage.setPreAlarmEnabled(v)),
+            ),
+          ),
+          if (on)
+            StarSlider(
+              value: _preMinutes,
+              min: 5,
+              max: 45,
+              divisions: 8,
+              describe: words,
+              onChanged: (v) => setState(() => _preMinutes = v),
+              onChangeEnd: (v) =>
+                  _changed(_storage.setPreAlarmMinutes(v.round())),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _volumeCard() {
+    final p = context.palette;
+    String words(double volume) => '${(volume * 100).round()}%';
+    return AppCard(
+      child: Column(
+        children: [
+          SettingRow(
+            leading: AppIcon(AppIcons.volume, size: 26, color: p.line),
+            title: tr('alarm_volume'),
+            subtitle: tr('alarm_volume_note'),
+            bold: true,
+            trailing: Text(words(_volume),
+                textDirection: TextDirection.ltr,
+                style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: p.brand)),
+          ),
+          StarSlider(
+            value: _volume,
+            min: kMinAlarmVolume,
+            max: 1,
+            divisions: 5,
+            describe: words,
+            onChanged: (v) => setState(() => _volume = v),
+            onChangeEnd: (v) => _changed(_storage.setAlarmVolume(v)),
+          ),
+          SettingRow(
+            leading: AppIcon(AppIcons.vibration, size: 26, color: p.line),
+            title: tr('vibration_on_alarm'),
+            divider: true,
+            trailing: AppSwitch(
+              value: _storage.vibrationEnabled,
+              label: tr('vibration_on_alarm'),
+              onChanged: (v) => _changed(_storage.setVibrationEnabled(v)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _soundsCard() => AppCard(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CardTitle(tr('sounds')),
+            _soundRow(isPreAlarm: false),
+            _soundRow(isPreAlarm: true),
+          ],
+        ),
+      );
+
+  Widget _soundRow({required bool isPreAlarm}) => ValueListenableBuilder<bool?>(
+        valueListenable: _sounds.playing,
+        builder: (context, playing, _) {
+          final isPlaying = playing == isPreAlarm;
+          return SettingRow(
+            title: tr(isPreAlarm ? 'prealarm_sound' : 'fajr_adhan_sound'),
+            subtitle: _storage.customSoundName(isPreAlarm: isPreAlarm) ??
+                tr(isPreAlarm ? 'sound_gentle' : 'sound_madinah'),
+            divider: isPreAlarm,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconTile(
+                  icon: isPlaying ? AppIcons.stop : AppIcons.play,
+                  label: tr(isPlaying ? 'stop_listening' : 'listen'),
+                  onTap: () => isPlaying
+                      ? _sounds.stopListening()
+                      : _sounds.listen(isPreAlarm: isPreAlarm),
+                ),
+                const SizedBox(width: 8),
+                IconTile(
+                  icon: AppIcons.folder,
+                  label: tr('choose_sound'),
+                  onTap: () => _chooseSound(isPreAlarm: isPreAlarm),
+                ),
+              ],
+            ),
+          );
+        },
+      );
 }

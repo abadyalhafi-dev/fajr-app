@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
-import 'package:intl/date_symbol_data_local.dart';
 import 'package:alarm/alarm.dart' show AlarmSettings;
 
 import 'theme/app_theme.dart';
@@ -10,6 +9,7 @@ import 'main_navigation.dart';
 import 'services/storage_service.dart';
 import 'services/alarm_service.dart';
 import 'services/ring_controller.dart';
+import 'services/sound_service.dart';
 import 'screens/alarm_ringing_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -32,20 +32,14 @@ Future<void> _ensureFullScreenIntent() async {
     await showDialog(
       context: ctx,
       builder: (c) => AlertDialog(
-        backgroundColor: AppTheme.navyCard,
-        title: Text(tr('fsi_title'),
-            style: const TextStyle(color: AppTheme.goldSoft)),
-        content: Text(
-          tr('fsi_body'),
-          style: const TextStyle(color: AppTheme.cream, height: 1.6),
-        ),
+        title: Text(tr('fsi_title')),
+        content: Text(tr('fsi_body')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(c),
-            child: Text(tr('later'),
-                style: const TextStyle(color: AppTheme.muted)),
+            child: Text(tr('later')),
           ),
-          ElevatedButton(
+          FilledButton(
             onPressed: () {
               Navigator.pop(c);
               _nativeChannel.invokeMethod('openFullScreenIntentSettings');
@@ -61,14 +55,6 @@ Future<void> _ensureFullScreenIntent() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  try {
-    await initializeDateFormatting('ar', null);
-  } catch (_) {}
-  for (final l in ['en', 'fa', 'tr']) {
-    try {
-      await initializeDateFormatting(l, null);
-    } catch (_) {}
-  }
   try {
     await StorageService().init();
   } catch (_) {}
@@ -108,13 +94,20 @@ class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
     // asked first.
     WidgetsBinding.instance.addObserver(this);
     _ring.listen();
+    _ring.ringing.addListener(_onRinging);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    _ring.ringing.removeListener(_onRinging);
     super.dispose();
+  }
+
+  /// A sound being tried out must not play over a real alarm.
+  void _onRinging() {
+    if (_ring.isRinging) SoundService.instance.stopListening();
   }
 
   Future<void> _start() async {
@@ -146,6 +139,10 @@ class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && _started) _onResumed();
+    if (state == AppLifecycleState.paused) {
+      AlarmService().applyPending();
+      SoundService.instance.stopListening();
+    }
   }
 
   Future<void> _onResumed() async {
@@ -171,7 +168,9 @@ class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
           title: tr('app_title'),
           debugShowCheckedModeBanner: false,
           navigatorKey: navigatorKey,
-          theme: AppTheme.dark,
+          theme: AppTheme.build(Brightness.light, lang),
+          darkTheme: AppTheme.build(Brightness.dark, lang),
+          themeMode: ThemeMode.system,
           locale: Locale(materialLocale),
           localizationsDelegates: const [
             GlobalMaterialLocalizations.delegate,
@@ -184,18 +183,19 @@ class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
             Locale('fa'),
             Locale('tr'),
           ],
-          builder: (context, child) {
-            return Directionality(
-              textDirection:
-                  isRtlLang(lang) ? TextDirection.rtl : TextDirection.ltr,
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: AppTheme.backgroundGradient,
-                ),
-                child: ValueListenableBuilder<AlarmSettings?>(
-                  valueListenable: _ring.ringing,
-                  child: child,
-                  builder: (context, alarm, app) => Stack(
+          builder: (context, child) => Directionality(
+            textDirection:
+                isRtlLang(lang) ? TextDirection.rtl : TextDirection.ltr,
+            // Large letters are respected, up to what still fits the screen.
+            child: MediaQuery.withClampedTextScaling(
+              maxScaleFactor: 1.3,
+              child: ValueListenableBuilder<AlarmSettings?>(
+                valueListenable: _ring.ringing,
+                child: child,
+                builder: (context, alarm, app) =>
+                    AnnotatedRegion<SystemUiOverlayStyle>(
+                  value: _systemBars(context, isRinging: alarm != null),
+                  child: Stack(
                     fit: StackFit.expand,
                     children: [
                       app!,
@@ -206,11 +206,27 @@ class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-            );
-          },
+            ),
+          ),
           home: const MainNavigation(),
         );
       },
+    );
+  }
+
+  /// White symbols at the top, because every screen starts with purple there,
+  /// and a bottom bar in the colour of the app's own menu.
+  SystemUiOverlayStyle _systemBars(BuildContext context,
+      {required bool isRinging}) {
+    final isNight = Theme.of(context).brightness == Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      statusBarBrightness: Brightness.dark,
+      systemNavigationBarColor:
+          isRinging ? AlarmRingingScreen.background : context.palette.card,
+      systemNavigationBarIconBrightness:
+          isRinging || isNight ? Brightness.light : Brightness.dark,
     );
   }
 }

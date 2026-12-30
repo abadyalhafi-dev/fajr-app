@@ -54,17 +54,16 @@ class PrayerService {
     ];
   }
 
-  List<PrayerSlot> todaysPrayers() => prayersForDate(DateTime.now());
-
-  /// Returns the next upcoming prayer from now (looks into tomorrow if needed).
-  PrayerSlot nextPrayer() {
-    final now = DateTime.now();
-    final today = todaysPrayers();
+  /// Returns the next upcoming prayer (looks into tomorrow if needed).
+  PrayerSlot nextPrayer([DateTime? at]) {
+    final now = at ?? DateTime.now();
+    final today = prayersForDate(now);
     for (final p in today) {
       if (p.time.isAfter(now)) return p;
     }
     // All of today's prayers passed -> return tomorrow's Fajr
-    final tomorrow = prayersForDate(now.add(const Duration(days: 1)));
+    final tomorrow =
+        prayersForDate(DateTime(now.year, now.month, now.day + 1));
     return tomorrow.first;
   }
 }
