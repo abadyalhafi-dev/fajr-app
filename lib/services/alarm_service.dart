@@ -237,11 +237,11 @@ class AlarmService {
     required String prayerKey,
   }) {
     final volume = _storage.alarmVolume;
+    final sound = _soundFor(isPreAlarm: isPreAlarm, prayerKey: prayerKey);
     return AlarmSettings(
       id: id,
       dateTime: when,
-      assetAudioPath:
-          _soundFor(isPreAlarm: isPreAlarm, prayerKey: prayerKey),
+      assetAudioPath: sound,
       loopAudio: false,
       vibrate: _storage.vibrationEnabled,
       warningNotificationOnKill: false,
@@ -250,7 +250,7 @@ class AlarmService {
       // dropped. The library's name for this is misleading.
       allowSameSecondScheduling: true,
       // The pre-alarm sound that comes with the app already rises gently.
-      volumeSettings: isPreAlarm
+      volumeSettings: sound == preSound
           ? VolumeSettings.fixed(volume: volume)
           : VolumeSettings.fade(
               volume: volume,
