@@ -4,18 +4,19 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     environment:
-      flutter: stable
+      # Fixed on purpose. "stable" moves every few weeks and breaks the build.
+      flutter: 3.41.9
+      java: 17
+      # Must match the Reference name given to the key in Codemagic.
+      android_signing:
+        - ishraq_key
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
       - name: Build release APK
-        script: flutter build apk --release
+        # The build number is the date and hour (e.g. 26123015), so every new
+        # build counts as newer than the last one.
+        script: flutter build apk --release --build-number=$(date +%y%m%d%H)
     artifacts:
-      - build/**/outputs/**/*.apk
-    publishing:
-      email:
-        recipients:
-          - your-email@example.com
-        notify:
-          success: true
-          failure: true
+      - build/app/outputs/flutter-apk/app-release.apk
+      - pubspec.lock

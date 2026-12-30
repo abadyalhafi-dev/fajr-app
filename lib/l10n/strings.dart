@@ -338,9 +338,9 @@ const Map<String, Map<String, String>> _t = {
     'ckb': 'بۆ کارکردنی ئاگادارکەرەوە، مۆڵەتەکان چالاک بکە و باشکردنی باتری پشتگوێ بخە',
   },
   'app_version': {
-    'ar': 'تطبيق منبه الفجر • إصدار 1.0', 'en': 'Fajr Alarm app • version 1.0',
-    'fa': 'برنامه بیدارباش فجر • نسخه 1.0', 'tr': 'Fajr Alarm uygulaması • sürüm 1.0',
-    'ckb': 'بەرنامەی ئاگادارکەرەوەی بەیانی • وەشانی 1.0',
+    'ar': 'تطبيق منبه الفجر • إصدار 1.1', 'en': 'Fajr Alarm app • version 1.1',
+    'fa': 'برنامه بیدارباش فجر • نسخه 1.1', 'tr': 'Fajr Alarm uygulaması • sürüm 1.1',
+    'ckb': 'بەرنامەی ئاگادارکەرەوەی بەیانی • وەشانی 1.1',
   },
   // ---- Calendar ----
   'calendar_title': {

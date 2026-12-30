@@ -4,56 +4,71 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
-def localProperties = new Properties()
-def localPropertiesFile = rootProject.file('local.properties')
-if (localPropertiesFile.exists()) {
-    localPropertiesFile.withReader('UTF-8') { reader ->
-        localProperties.load(reader)
-    }
-}
+// Codemagic fills these in from the signing key uploaded to its settings.
+// The key and its password must never be stored in this repository.
+def keystorePath = System.getenv("CM_KEYSTORE_PATH")
 
-def flutterVersionCode = localProperties.getProperty('flutter.versionCode')
-if (flutterVersionCode == null) {
-    flutterVersionCode = '1'
-}
-
-def flutterVersionName = localProperties.getProperty('flutter.versionName')
-if (flutterVersionName == null) {
-    flutterVersionName = '1.0'
+// Stop instead of quietly building an APK with a temporary key: that APK
+// could never be updated without uninstalling it.
+if (System.getenv("CI") == "true" && !keystorePath) {
+    throw new GradleException(
+        "Signing key not found. In Codemagic, add the key under " +
+        "Code signing identities > Android keystores with the " +
+        "reference name ishraq_key.")
 }
 
 android {
+    // Internal code name only. The phone uses applicationId below.
     namespace = "com.example.fajr_app"
-    compileSdk = 34
+    compileSdk = 36
+    ndkVersion = flutter.ndkVersion
 
     compileOptions {
-        // Required for flutter_local_notifications (core library desugaring)
         coreLibraryDesugaringEnabled true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = '17'
+    defaultConfig {
+        // Permanent. Changing it makes the phone see a different app.
+        applicationId = "com.abadyalhafi.ishraq"
+        minSdk = 24
+        // Kept at 34: raising it changes how Android treats alarms.
+        targetSdk = 34
+        versionCode = flutter.versionCode
+        versionName = flutter.versionName
+        multiDexEnabled = true
     }
 
-    defaultConfig {
-        applicationId = "com.example.fajr_app"
-        minSdk = 23
-        targetSdk = 34
-        versionCode = flutterVersionCode.toInteger()
-        versionName = flutterVersionName
-        multiDexEnabled = true
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile = file(keystorePath)
+                storePassword = System.getenv("CM_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("CM_KEY_ALIAS")
+                keyPassword = System.getenv("CM_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
         release {
-            // Signing with debug keys so `flutter build apk` works out of the box.
-            signingConfig = signingConfigs.debug
+            signingConfig = keystorePath ? signingConfigs.release : signingConfigs.debug
             minifyEnabled = false
             shrinkResources = false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    lint {
+        // These checks enforce Play Store rules. The app is installed directly.
+        checkReleaseBuilds = false
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
     }
 }
 
