@@ -148,6 +148,42 @@ const Map<String, Map<String, String>> _t = {
     'fa': 'لرزش هنگام هشدار', 'tr': 'Alarmda titreşim',
     'ckb': 'لەرزین لە کاتی ئاگادارکردنەوە',
   },
+  'alarm_volume': {
+    'ar': 'مستوى صوت المنبه', 'en': 'Alarm volume',
+    'fa': 'میزان صدای هشدار', 'tr': 'Alarm ses düzeyi',
+    'ckb': 'ئاستی دەنگی ئاگادارکەرەوە',
+  },
+  'alarm_volume_note': {
+    'ar': 'لا يقل عن 50% حتى لا يفوتك الفجر',
+    'en': "Never below 50%, so you don't miss Fajr",
+    'fa': 'کمتر از 50% نمی‌شود تا نماز فجر را از دست ندهید',
+    'tr': "Sabah namazını kaçırmamanız için %50'nin altına inmez",
+    'ckb': 'لە 50% کەمتر نابێت، بۆ ئەوەی بەیانیت لە دەست نەچێت',
+  },
+  'test_alarm': {
+    'ar': 'تجربة المنبه', 'en': 'Test the alarm', 'fa': 'آزمایش هشدار',
+    'tr': 'Alarmı dene', 'ckb': 'تاقیکردنەوەی ئاگادارکەرەوە',
+  },
+  'test_started': {
+    'ar': 'أقفل الهاتف الآن. سيرن التنبيه المبكر بعد دقيقة، ثم الأذان بعده بدقيقتين.',
+    'en': 'Lock your phone now. The pre-alarm rings in 1 minute, then the adhan 2 minutes later.',
+    'fa': 'اکنون گوشی را قفل کنید. هشدار زودهنگام یک دقیقه دیگر و اذان دو دقیقه پس از آن پخش می‌شود.',
+    'tr': 'Telefonu şimdi kilitleyin. Ön alarm 1 dakika sonra, ezan ondan 2 dakika sonra çalar.',
+    'ckb': 'ئێستا مۆبایلەکە قوفڵ بکە. ئاگاداری پێشوەختە دوای خولەکێک لێدەدات، پاشان بانگ دوو خولەک دواتر.',
+  },
+  'alarms_failed': {
+    'ar': 'تعذر ضبط {n} من التنبيهات. حاول مرة أخرى.',
+    'en': '{n} alarms could not be set. Please try again.',
+    'fa': '{n} هشدار تنظیم نشد. دوباره تلاش کنید.',
+    'tr': '{n} alarm kurulamadı. Lütfen tekrar deneyin.',
+    'ckb': '{n} ئاگادارکەرەوە دانەنرا. تکایە دووبارە هەوڵ بدەرەوە.',
+  },
+  'fajr_set_until': {
+    'ar': 'منبه الفجر مضبوط حتى {d}', 'en': 'Fajr alarm is set until {d}',
+    'fa': 'هشدار فجر تا {d} تنظیم شده است',
+    'tr': 'Sabah alarmı {d} tarihine kadar kurulu',
+    'ckb': 'ئاگادارکەرەوەی بەیانی تا {d} دانراوە',
+  },
   'sounds': {
     'ar': 'الأصوات', 'en': 'Sounds', 'fa': 'صداها', 'tr': 'Sesler',
     'ckb': 'دەنگەکان',
@@ -338,9 +374,9 @@ const Map<String, Map<String, String>> _t = {
     'ckb': 'بۆ کارکردنی ئاگادارکەرەوە، مۆڵەتەکان چالاک بکە و باشکردنی باتری پشتگوێ بخە',
   },
   'app_version': {
-    'ar': 'تطبيق منبه الفجر • إصدار 1.1', 'en': 'Fajr Alarm app • version 1.1',
-    'fa': 'برنامه بیدارباش فجر • نسخه 1.1', 'tr': 'Fajr Alarm uygulaması • sürüm 1.1',
-    'ckb': 'بەرنامەی ئاگادارکەرەوەی بەیانی • وەشانی 1.1',
+    'ar': 'تطبيق منبه الفجر • إصدار 1.2', 'en': 'Fajr Alarm app • version 1.2',
+    'fa': 'برنامه بیدارباش فجر • نسخه 1.2', 'tr': 'Fajr Alarm uygulaması • sürüm 1.2',
+    'ckb': 'بەرنامەی ئاگادارکەرەوەی بەیانی • وەشانی 1.2',
   },
   // ---- Calendar ----
   'calendar_title': {

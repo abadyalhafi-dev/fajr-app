@@ -13,6 +13,11 @@ workflows:
     scripts:
       - name: Get Flutter packages
         script: flutter pub get
+      - name: Check the code
+        script: |
+          set -e
+          flutter analyze --no-fatal-infos --no-fatal-warnings
+          flutter test
       - name: Build release APK
         # The build number is the date and hour (e.g. 26123015), so every new
         # build counts as newer than the last one.

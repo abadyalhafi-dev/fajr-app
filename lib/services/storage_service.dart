@@ -1,5 +1,6 @@
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/personal_event.dart';
+import 'alarm_plan.dart';
 
 /// Central key/value storage wrapper around SharedPreferences.
 class StorageService {
@@ -61,6 +62,14 @@ class StorageService {
   bool get vibrationEnabled => _prefs.getBool(_kVibration) ?? true;
   Future<void> setVibrationEnabled(bool value) =>
       _prefs.setBool(_kVibration, value);
+
+  // Alarm volume, 1.0 = the phone's loudest. Never below the safe minimum.
+  static const _kAlarmVolume = 'alarm_volume';
+  double get alarmVolume => (_prefs.getDouble(_kAlarmVolume) ?? 1.0)
+      .clamp(kMinAlarmVolume, 1.0)
+      .toDouble();
+  Future<void> setAlarmVolume(double value) => _prefs.setDouble(
+      _kAlarmVolume, value.clamp(kMinAlarmVolume, 1.0).toDouble());
 
   // App language code (ar, en, fa, tr, ckb). null = not yet chosen.
   static const _kLang = 'app_language';

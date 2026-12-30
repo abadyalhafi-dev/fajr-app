@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
-import 'package:alarm/alarm.dart';
+import 'package:alarm/alarm.dart' show AlarmSettings;
 
 import 'theme/app_theme.dart';
 import 'l10n/strings.dart';
 import 'main_navigation.dart';
 import 'services/storage_service.dart';
 import 'services/alarm_service.dart';
-import 'services/prayer_service.dart';
+import 'services/ring_controller.dart';
 import 'screens/alarm_ringing_screen.dart';
 
 final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
@@ -86,30 +86,6 @@ void main() async {
   } catch (_) {
     appLang.value = 'ar';
   }
-  try {
-    await AlarmService().init();
-  } catch (_) {}
-
-  // When an alarm rings (app open OR launched by the alarm), show our screen.
-  Alarm.ringing.listen((alarmSet) {
-    // Track ringing state so startup rescheduling never cancels a live alarm.
-    AlarmService.isRingingNow = alarmSet.alarms.isNotEmpty;
-    for (final alarm in alarmSet.alarms) {
-      final payload = alarm.payload ?? '';
-      final isMain = payload.startsWith(AlarmService.payloadMain);
-      final key = payload.contains(':') ? payload.split(':').last : 'fajr';
-      final name = tr('prayer_$key');
-      navigatorKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => AlarmRingingScreen(
-            alarmId: alarm.id,
-            isMain: isMain,
-            prayerName: name,
-          ),
-        ),
-      );
-    }
-  });
 
   runApp(const FajrApp());
 }
@@ -121,34 +97,67 @@ class FajrApp extends StatefulWidget {
   State<FajrApp> createState() => _FajrAppState();
 }
 
-class _FajrAppState extends State<FajrApp> {
+class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
+  final RingController _ring = RingController.instance;
+  bool _started = false;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await AlarmService().requestPermissions();
-      } catch (_) {}
-      // If the app was cold-started by an alarm, the Adhan is playing right now.
-      // Rescheduling cancels known alarm IDs, so wait a moment and only
-      // reschedule when nothing is ringing — otherwise we'd cut off the Adhan.
-      await Future.delayed(const Duration(seconds: 2));
-      bool ringing = AlarmService.isRingingNow;
-      if (!ringing) {
-        try {
-          ringing = await Alarm.isRinging();
-        } catch (_) {}
-      }
-      if (!ringing) {
-        try {
-          await AlarmService().rescheduleAll();
-        } catch (_) {}
-      }
-      // Give system permission dialogs a moment, then check full-screen alert.
-      await Future.delayed(const Duration(milliseconds: 800));
-      await _ensureFullScreenIntent();
-    });
+    // Registered before MaterialApp registers itself, so didPopRoute below is
+    // asked first.
+    WidgetsBinding.instance.addObserver(this);
+    _ring.listen();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  Future<void> _start() async {
+    // First of all: if an alarm launched the app, show its screen.
+    await _ring.refresh();
+    try {
+      await AlarmService().init();
+    } catch (_) {}
+    await _ring.refresh();
+    _started = true;
+
+    // While an alarm rings, do nothing else. The schedule is refreshed as soon
+    // as it ends, and permissions can wait for the next normal start.
+    if (_ring.isRinging) return;
+    try {
+      await AlarmService().rescheduleAll();
+    } catch (_) {}
+    if (_ring.isRinging) return;
+    try {
+      await AlarmService().requestPermissions();
+    } catch (_) {}
+    // Give system permission dialogs a moment, then check full-screen alert.
+    await Future.delayed(const Duration(milliseconds: 800));
+    if (_ring.isRinging) return;
+    await _ensureFullScreenIntent();
+  }
+
+  /// Runs each time the user comes back to the app.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && _started) _onResumed();
+  }
+
+  Future<void> _onResumed() async {
+    if (await _ring.refresh() || _ring.isRinging) return;
+    try {
+      await AlarmService().rescheduleAll();
+    } catch (_) {}
+  }
+
+  /// The back button must not close the alarm screen.
+  @override
+  Future<bool> didPopRoute() async => _ring.isRinging;
 
   @override
   Widget build(BuildContext context) {
@@ -183,7 +192,19 @@ class _FajrAppState extends State<FajrApp> {
                 decoration: const BoxDecoration(
                   gradient: AppTheme.backgroundGradient,
                 ),
-                child: child!,
+                child: ValueListenableBuilder<AlarmSettings?>(
+                  valueListenable: _ring.ringing,
+                  child: child,
+                  builder: (context, alarm, app) => Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      app!,
+                      if (alarm != null)
+                        AlarmRingingScreen(
+                            key: ValueKey(alarm.id), alarm: alarm),
+                    ],
+                  ),
+                ),
               ),
             );
           },

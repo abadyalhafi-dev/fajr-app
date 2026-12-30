@@ -4,6 +4,7 @@ import 'package:path_provider/path_provider.dart';
 import 'dart:io';
 
 import '../services/storage_service.dart';
+import '../services/alarm_plan.dart';
 import '../services/alarm_service.dart';
 import '../l10n/strings.dart';
 import '../theme/app_theme.dart';
@@ -27,6 +28,61 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
     'maghrib',
     'isha',
   ];
+
+  // Follows the finger; saved when the slider is released.
+  late double _volume = _storage.alarmVolume;
+
+  void _showMessage(String text, {bool isError = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(text,
+            style: const TextStyle(
+                color: Colors.white, fontWeight: FontWeight.w700)),
+        backgroundColor: isError ? Colors.red.shade700 : Colors.green.shade700,
+        duration: Duration(seconds: isError ? 8 : 5),
+      ),
+    );
+  }
+
+  Future<void> _applyVolume(double value) async {
+    try {
+      await _storage.setAlarmVolume(value);
+      final failed = await _alarm.rescheduleAll();
+      if (failed > 0) {
+        _showMessage(trp('alarms_failed', {'n': '$failed'}), isError: true);
+      }
+    } catch (e) {
+      _showMessage('${tr('error_prefix')}$e', isError: true);
+    }
+  }
+
+  Future<void> _saveAll() async {
+    try {
+      await _alarm.requestPermissions();
+      final failed = await _alarm.rescheduleAll();
+      if (failed > 0) {
+        _showMessage(trp('alarms_failed', {'n': '$failed'}), isError: true);
+      } else {
+        _showMessage(tr('all_alarms_updated'));
+      }
+    } catch (e) {
+      _showMessage('${tr('error_prefix')}$e', isError: true);
+    }
+  }
+
+  Future<void> _startTest() async {
+    try {
+      await _alarm.requestPermissions();
+      if (await _alarm.scheduleTest()) {
+        _showMessage(tr('test_started'));
+      } else {
+        _showMessage(trp('alarms_failed', {'n': '1'}), isError: true);
+      }
+    } catch (e) {
+      _showMessage('${tr('error_prefix')}$e', isError: true);
+    }
+  }
 
   Future<void> _pickSound({required bool isMain}) async {
     final result = await FilePicker.platform.pickFiles(
@@ -165,6 +221,45 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
 
             const SizedBox(height: 8),
 
+            // ---- Volume ----
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(Icons.volume_up, color: AppTheme.gold),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(tr('alarm_volume'),
+                              style: const TextStyle(
+                                  color: AppTheme.cream, fontSize: 16)),
+                        ),
+                        Text('${(_volume * 100).round()}%',
+                            style: const TextStyle(color: AppTheme.goldSoft)),
+                      ],
+                    ),
+                    Slider(
+                      min: kMinAlarmVolume,
+                      max: 1.0,
+                      divisions: 5,
+                      activeColor: AppTheme.gold,
+                      value: _volume,
+                      onChanged: (v) => setState(() => _volume = v),
+                      onChangeEnd: _applyVolume,
+                    ),
+                    Text(tr('alarm_volume_note'),
+                        style: const TextStyle(
+                            color: AppTheme.muted, fontSize: 12)),
+                  ],
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
             // ---- Sounds ----
             Card(
               child: Padding(
@@ -215,39 +310,33 @@ class _AlarmSettingsScreenState extends State<AlarmSettingsScreen> {
 
             const SizedBox(height: 16),
             ElevatedButton.icon(
-              onPressed: () async {
-                try {
-                  await _alarm.requestPermissions();
-                  await _alarm.rescheduleAll();
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text(tr('all_alarms_updated'),
-                            style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700)),
-                        backgroundColor: Colors.green.shade700,
-                        duration: const Duration(seconds: 3),
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Text('${tr('error_prefix')}$e',
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w700)),
-                        backgroundColor: Colors.red.shade700,
-                        duration: const Duration(seconds: 8),
-                      ),
-                    );
-                  }
-                }
-              },
+              onPressed: _saveAll,
               icon: const Icon(Icons.refresh),
               label: Text(tr('save_update_alarms')),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              onPressed: _startTest,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppTheme.goldSoft,
+                side: const BorderSide(color: AppTheme.gold),
+              ),
+              icon: const Icon(Icons.alarm_on),
+              label: Text(tr('test_alarm')),
+            ),
+            const SizedBox(height: 12),
+            ValueListenableBuilder<DateTime?>(
+              valueListenable: _alarm.fajrSetUntil,
+              builder: (context, until, _) => until == null
+                  ? const SizedBox.shrink()
+                  : Text(
+                      trp('fajr_set_until', {
+                        'd': '${until.day} ${gregMonthName(until.month)}',
+                      }),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                          color: AppTheme.muted, fontSize: 13),
+                    ),
             ),
           ],
         ),
