@@ -66,8 +66,9 @@ void main() {
     final p = _plan(evening).first;
     for (final volume in [
       const VolumeSettings.fixed(volume: 0.8),
-      const VolumeSettings.fade(
-          volume: 1.0, fadeDuration: Duration(seconds: 5)),
+      // Not const: the library checks the duration in a way const can't do.
+      VolumeSettings.fade(
+          volume: 1.0, fadeDuration: const Duration(seconds: 5)),
     ]) {
       final alarm = AlarmSettings(
         id: p.id,
