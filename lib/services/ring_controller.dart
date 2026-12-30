@@ -26,7 +26,7 @@ class RingController {
   bool _stopping = false;
   Timer? _watch;
 
-  /// Longer than the adhan recording (just under 4 minutes).
+  /// Longer than the adhan recording (4 minutes 6 seconds).
   static const Duration _longestAlarm = Duration(minutes: 5);
 
   void listen() {

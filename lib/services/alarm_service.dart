@@ -22,6 +22,8 @@ class AlarmService {
   final StorageService _storage = StorageService();
 
   // Bundled sounds (must exist in assets/sounds/).
+  // Replace a recording under its old name: alarms already set on a phone point
+  // to that name, and would ring in silence if it were gone after an update.
   static const String mainSound = 'assets/sounds/adhan_madinah.m4a';
   static const String preSound = 'assets/sounds/pre_alarm.m4a';
 
