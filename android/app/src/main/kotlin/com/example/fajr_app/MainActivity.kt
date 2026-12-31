@@ -9,11 +9,13 @@ import android.provider.Settings
 import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
+import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val channelName = "fajr_app/volume"
     private var channel: MethodChannel? = null
+    private var compass: CompassStream? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -21,6 +23,13 @@ class MainActivity : FlutterActivity() {
             flutterEngine.dartExecutor.binaryMessenger,
             channelName
         )
+
+        compass = CompassStream(applicationContext).also {
+            EventChannel(
+                flutterEngine.dartExecutor.binaryMessenger,
+                "ishraq/compass"
+            ).setStreamHandler(it)
+        }
 
         // Handle calls coming FROM Flutter (full-screen-intent permission).
         channel?.setMethodCallHandler { call, result ->
@@ -33,6 +42,11 @@ class MainActivity : FlutterActivity() {
                 else -> result.notImplemented()
             }
         }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        compass?.stop()
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun canUseFullScreenIntent(): Boolean {

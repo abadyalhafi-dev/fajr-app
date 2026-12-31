@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 
-import '../data/cities.dart';
 import '../l10n/strings.dart';
 import '../services/alarm_service.dart';
 import '../services/location_service.dart';
@@ -10,6 +9,7 @@ import '../theme/app_theme.dart';
 import '../widgets/drawings.dart';
 import '../widgets/ui.dart';
 import 'city_picker_screen.dart';
+import 'method_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -52,6 +52,30 @@ class _SettingsScreenState extends State<SettingsScreen> {
       MaterialPageRoute<void>(builder: (_) => const CityPickerScreen()),
     );
     if (mounted) setState(() {});
+  }
+
+  Future<void> _chooseMethod() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const MethodScreen()),
+    );
+    if (mounted) setState(() {});
+  }
+
+  String _methodText() {
+    final name = _storage.method.name;
+    return _storage.chosenMethodId == null
+        ? '${tr('auto_short')}: $name'
+        : name;
+  }
+
+  /// True when the chosen place is several time zones away from the phone's
+  /// clock, for example when looking up a city before a trip.
+  bool get _isFarFromPhoneClock {
+    final sunHours = _storage.longitude / 15;
+    final clockHours = DateTime.now().timeZoneOffset.inMinutes / 60;
+    final apart = (sunHours - clockHours).abs();
+    return apart > 2.6 && apart < 21.4;
   }
 
   Future<void> _checkPermissions() async {
@@ -100,7 +124,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         leading: AppIcon(AppIcons.calculator,
                             size: 26, color: p.line),
                         title: tr('calc_method'),
-                        subtitle: tr('umm_alqura'),
+                        subtitle: _methodText(),
+                        trailing: AppIcon(AppIcons.forward,
+                            size: 20, color: p.muted),
+                        onTap: _chooseMethod,
                       ),
                       SettingRow(
                         leading:
@@ -164,11 +191,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
           children: [
             SettingRow(
               leading: AppIcon(AppIcons.pin, size: 26, color: p.line),
-              title: displayCity(_storage.cityName),
+              title: _storage.placeLabel,
               subtitle: '${_storage.latitude.toStringAsFixed(4)}  •  '
                   '${_storage.longitude.toStringAsFixed(4)}',
               bold: true,
             ),
+            if (_isFarFromPhoneClock)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    AppIcon(AppIcons.clock, size: 22, color: p.line),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(tr('phone_clock_note'),
+                          style: TextStyle(
+                              fontSize: 14, height: 1.4, color: p.muted)),
+                    ),
+                  ],
+                ),
+              ),
             IntrinsicHeight(
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

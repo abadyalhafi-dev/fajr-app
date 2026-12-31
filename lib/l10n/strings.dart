@@ -19,7 +19,6 @@ bool isRtlLang(String lang) =>
 final ValueNotifier<String> appLang = ValueNotifier<String>('ar');
 
 /// UI strings: key -> { lang -> text }.
-/// The wording added in 1.3 for fa, tr and ckb also needs a native check.
 /// NOTE: Farsi (fa) and Kurdish Sorani (ckb) should be reviewed by a native
 /// speaker before public release — religious terms need care.
 const Map<String, Map<String, String>> _t = {
@@ -39,7 +38,7 @@ const Map<String, Map<String, String>> _t = {
     'ckb': 'ساڵنامە',
   },
   'nav_alarm': {
-    'ar': 'المنبه', 'en': 'Alarm', 'fa': 'هشدار', 'tr': 'Alarm',
+    'ar': 'المنبه', 'en': 'Alarm', 'fa': 'زنگ', 'tr': 'Alarm',
     'ckb': 'ئاگادارکەرەوە',
   },
   'nav_settings': {
@@ -74,13 +73,13 @@ const Map<String, Map<String, String>> _t = {
   // Full-screen-intent dialog
   'fsi_title': {
     'ar': 'إذن مهم للمنبه', 'en': 'Important alarm permission',
-    'fa': 'مجوز مهم هشدار', 'tr': 'Önemli alarm izni',
+    'fa': 'مجوز مهم برای زنگ', 'tr': 'Önemli alarm izni',
     'ckb': 'مۆڵەتی گرنگ بۆ ئاگادارکەرەوە',
   },
   'fsi_body': {
     'ar': 'حتى تظهر شاشة المنبه فوق الشاشة المقفلة عند الأذان، يجب تفعيل «التنبيهات في وضع ملء الشاشة». اضغط «فتح الإعدادات»، ثم فعّل التطبيق.',
     'en': 'For the alarm screen to appear over the lock screen at prayer time, enable full-screen alerts. Tap "Open settings", then enable the app.',
-    'fa': 'برای اینکه صفحه هشدار هنگام اذان روی صفحه قفل ظاهر شود، هشدارهای تمام‌صفحه را فعال کنید. روی «باز کردن تنظیمات» بزنید و برنامه را فعال کنید.',
+    'fa': 'برای اینکه صفحه زنگ هنگام اذان روی صفحه قفل ظاهر شود، «اعلان‌های تمام‌صفحه» را فعال کنید. روی «باز کردن تنظیمات» بزنید و برنامه را فعال کنید.',
     'tr': 'Alarm ekranının ezan vaktinde kilit ekranının üzerinde görünmesi için tam ekran uyarılarını etkinleştirin. "Ayarları aç" düğmesine dokunun ve uygulamayı etkinleştirin.',
     'ckb': 'بۆ ئەوەی شاشەی ئاگادارکەرەوە لە کاتی بانگدا لەسەر شاشەی داخراو دەربکەوێت، ئاگادارییە تەواوشاشەییەکان چالاک بکە. لە «کردنەوەی ڕێکخستن» بدە و بەرنامەکە چالاک بکە.',
   },
@@ -94,60 +93,60 @@ const Map<String, Map<String, String>> _t = {
   },
   // ---- Alarm settings ----
   'alarm_title': {
-    'ar': 'المنبه', 'en': 'Alarm', 'fa': 'هشدار', 'tr': 'Alarm', 'ckb': 'ئاگادارکەرەوە',
+    'ar': 'المنبه', 'en': 'Alarm', 'fa': 'زنگ اذان', 'tr': 'Alarm', 'ckb': 'ئاگادارکەرەوە',
   },
   'prayers_adhan': {
-    'ar': 'أذان الصلوات', 'en': 'Prayer Adhan', 'fa': 'اذان نمازها',
-    'tr': 'Namaz Ezanı', 'ckb': 'بانگی نوێژەکان',
+    'ar': 'أذان الصلوات', 'en': 'Adhan for each prayer', 'fa': 'اذان نمازها',
+    'tr': 'Vakit ezanları', 'ckb': 'بانگی نوێژەکان',
   },
   'fajr_prealarm': {
-    'ar': 'التنبيه المبكر للفجر', 'en': 'Fajr Pre-Alarm',
-    'fa': 'هشدار زودهنگام فجر', 'tr': 'Sabah Ön Alarmı',
-    'ckb': 'ئاگاداری پێشوەختەی بەیانی',
+    'ar': 'التنبيه المبكر للفجر', 'en': 'Early alert before Fajr',
+    'fa': 'زنگ پیش از اذان صبح', 'tr': 'Sabah ezanından önce uyarı',
+    'ckb': 'ئاگاداری پێش بانگی بەیانی',
   },
   'prealarm_before': {
     'ar': 'قبل {n} دقيقة من الفجر', 'en': '{n} minutes before Fajr',
-    'fa': '{n} دقیقه قبل از فجر', 'tr': "Sabahtan {n} dakika önce",
-    'ckb': '{n} خولەک پێش بەیانی',
+    'fa': '{n} دقیقه قبل از اذان صبح', 'tr': 'Sabah ezanından {n} dakika önce',
+    'ckb': '{n} خولەک پێش بانگی بەیانی',
   },
   'vibration_on_alarm': {
     'ar': 'الاهتزاز عند التنبيه', 'en': 'Vibrate on alarm',
-    'fa': 'لرزش هنگام هشدار', 'tr': 'Alarmda titreşim',
+    'fa': 'لرزش هنگام زنگ', 'tr': 'Alarm çalarken titreşim',
     'ckb': 'لەرزین لە کاتی ئاگادارکردنەوە',
   },
   'alarm_volume': {
     'ar': 'مستوى صوت المنبه', 'en': 'Alarm volume',
-    'fa': 'میزان صدای هشدار', 'tr': 'Alarm ses düzeyi',
+    'fa': 'بلندی صدای زنگ', 'tr': 'Alarm ses düzeyi',
     'ckb': 'ئاستی دەنگی ئاگادارکەرەوە',
   },
   'alarm_volume_note': {
     'ar': 'لا يقل عن 50% حتى لا يفوتك الفجر',
     'en': "Never below 50%, so you don't miss Fajr",
-    'fa': 'کمتر از 50% نمی‌شود تا نماز فجر را از دست ندهید',
+    'fa': 'از 50% کمتر نمی‌شود تا نماز صبح را از دست ندهید',
     'tr': "Sabah namazını kaçırmamanız için %50'nin altına inmez",
-    'ckb': 'لە 50% کەمتر نابێت، بۆ ئەوەی بەیانیت لە دەست نەچێت',
+    'ckb': 'لە 50% کەمتر نابێت، بۆ ئەوەی نوێژی بەیانیت لەدەست نەچێت',
   },
   'test_alarm': {
-    'ar': 'تجربة المنبه', 'en': 'Test the alarm', 'fa': 'آزمایش هشدار',
+    'ar': 'تجربة المنبه', 'en': 'Test the alarm', 'fa': 'امتحان کردن زنگ',
     'tr': 'Alarmı dene', 'ckb': 'تاقیکردنەوەی ئاگادارکەرەوە',
   },
   'test_started': {
     'ar': 'أقفل الهاتف الآن. سيرن التنبيه المبكر بعد دقيقة، ثم الأذان بعده بدقيقتين.',
-    'en': 'Lock your phone now. The pre-alarm rings in 1 minute, then the adhan 2 minutes later.',
-    'fa': 'اکنون گوشی را قفل کنید. هشدار زودهنگام یک دقیقه دیگر و اذان دو دقیقه پس از آن پخش می‌شود.',
-    'tr': 'Telefonu şimdi kilitleyin. Ön alarm 1 dakika sonra, ezan ondan 2 dakika sonra çalar.',
-    'ckb': 'ئێستا مۆبایلەکە قوفڵ بکە. ئاگاداری پێشوەختە دوای خولەکێک لێدەدات، پاشان بانگ دوو خولەک دواتر.',
+    'en': 'Lock your phone now. The early alert rings in 1 minute, then the adhan 2 minutes later.',
+    'fa': 'اکنون گوشی را قفل کنید. زنگ پیش از اذان یک دقیقه دیگر و اذان دو دقیقه پس از آن پخش می‌شود.',
+    'tr': 'Telefonu şimdi kilitleyin. Ön uyarı 1 dakika sonra, ezan ondan 2 dakika sonra çalar.',
+    'ckb': 'ئێستا مۆبایلەکە قوفڵ بکە. ئاگاداری پێش بانگ دوای خولەکێک لێدەدات، پاشان بانگ دوو خولەک دواتر.',
   },
   'alarms_failed': {
     'ar': 'تعذر ضبط {n} من التنبيهات',
     'en': '{n} alarms could not be set',
-    'fa': '{n} هشدار تنظیم نشد',
+    'fa': '{n} زنگ تنظیم نشد',
     'tr': '{n} alarm kurulamadı',
     'ckb': '{n} ئاگادارکەرەوە دانەنرا',
   },
   'fajr_set_until': {
     'ar': 'منبه الفجر مضبوط حتى {d}', 'en': 'Fajr alarm is set until {d}',
-    'fa': 'هشدار فجر تا {d} تنظیم شده است',
+    'fa': 'زنگ اذان صبح تا {d} تنظیم شده است',
     'tr': 'Sabah alarmı {d} tarihine kadar kurulu',
     'ckb': 'ئاگادارکەرەوەی بەیانی تا {d} دانراوە',
   },
@@ -156,13 +155,13 @@ const Map<String, Map<String, String>> _t = {
     'ckb': 'دەنگەکان',
   },
   'fajr_adhan_sound': {
-    'ar': 'صوت أذان الفجر', 'en': 'Fajr adhan sound', 'fa': 'صدای اذان فجر',
+    'ar': 'صوت أذان الفجر', 'en': 'Fajr adhan sound', 'fa': 'صدای اذان صبح',
     'tr': 'Sabah ezanı sesi', 'ckb': 'دەنگی بانگی بەیانی',
   },
   'prealarm_sound': {
-    'ar': 'صوت التنبيه المبكر', 'en': 'Pre-alarm sound',
-    'fa': 'صدای هشدار زودهنگام', 'tr': 'Ön alarm sesi',
-    'ckb': 'دەنگی ئاگاداری پێشوەختە',
+    'ar': 'صوت التنبيه المبكر', 'en': 'Early alert sound',
+    'fa': 'صدای زنگ پیش از اذان', 'tr': 'Ön uyarı sesi',
+    'ckb': 'دەنگی ئاگاداری پێش بانگ',
   },
   'error_prefix': {
     'ar': 'خطأ: ', 'en': 'Error: ', 'fa': 'خطا: ', 'tr': 'Hata: ',
@@ -171,14 +170,14 @@ const Map<String, Map<String, String>> _t = {
   // ---- Qibla ----
   'compass_read_error': {
     'ar': 'تعذّر قراءة البوصلة على هذا الجهاز', 'en': 'Cannot read the compass on this device',
-    'fa': 'خواندن قطب‌نما روی این دستگاه ممکن نیست', 'tr': 'Bu cihazda pusula okunamıyor',
+    'fa': 'قطب‌نمای این گوشی خوانده نمی‌شود', 'tr': 'Bu telefonda pusula okunamıyor',
     'ckb': 'ناتوانرێت قیبلەنما لەم ئامێرە بخوێنرێتەوە',
   },
   'compass_unavailable': {
     'ar': 'البوصلة غير متوفرة على هذا الجهاز\nجهازك قد لا يحتوي على حساس مغناطيسي',
     'en': 'Compass not available on this device\nYour device may not have a magnetic sensor',
-    'fa': 'قطب‌نما روی این دستگاه موجود نیست\nدستگاه شما ممکن است حسگر مغناطیسی نداشته باشد',
-    'tr': 'Bu cihazda pusula yok\nCihazınızda manyetik sensör olmayabilir',
+    'fa': 'این گوشی قطب‌نما ندارد\nممکن است گوشی شما حسگر مغناطیسی نداشته باشد',
+    'tr': 'Bu telefonda pusula yok\nTelefonunuzda manyetik sensör olmayabilir',
     'ckb': 'قیبلەنما لەم ئامێرەدا بەردەست نییە\nلەوانەیە ئامێرەکەت هەستەوەری موگناتیسی نەبێت',
   },
   'north_letter': {
@@ -197,9 +196,9 @@ const Map<String, Map<String, String>> _t = {
     'ckb': 'ئاراستەی ئێستات: {d}°',
   },
   'calibrate_hint': {
-    'ar': 'لمعايرة البوصلة، حرّك الهاتف على شكل ∞', 'en': 'To calibrate, move the phone in a figure-8 (∞)',
-    'fa': 'برای کالیبره کردن، گوشی را به شکل ∞ حرکت دهید', 'tr': 'Kalibre etmek için telefonu ∞ şeklinde hareket ettirin',
-    'ckb': 'بۆ ڕێکخستن، مۆبایلەکە بە شێوەی ∞ بجوڵێنە',
+    'ar': 'لمعايرة البوصلة، حرّك الهاتف في الهواء على شكل ∞ عدة مرات', 'en': 'To calibrate, move the phone in the air in a figure 8 (∞) a few times',
+    'fa': 'برای تنظیم قطب‌نما، گوشی را چند بار به شکل ∞ حرکت دهید', 'tr': 'Pusulayı ayarlamak için telefonu havada birkaç kez ∞ çizer gibi hareket ettirin',
+    'ckb': 'بۆ ڕاستکردنەوەی قیبلەنما، مۆبایلەکە چەند جارێک بە شێوەی ∞ بجوڵێنە',
   },
   // ---- City picker ----
   'city_selected': {
@@ -207,8 +206,8 @@ const Map<String, Map<String, String>> _t = {
     'tr': '{city} seçildi', 'ckb': '{city} هەڵبژێردرا',
   },
   'select_city': {
-    'ar': 'اختيار المدينة', 'en': 'Select City', 'fa': 'انتخاب شهر',
-    'tr': 'Şehir Seç', 'ckb': 'شار هەڵبژێرە',
+    'ar': 'اختيار المدينة', 'en': 'Choose a city', 'fa': 'انتخاب شهر',
+    'tr': 'Şehir seç', 'ckb': 'شار هەڵبژێرە',
   },
   'country': {
     'ar': 'الدولة', 'en': 'Country', 'fa': 'کشور', 'tr': 'Ülke', 'ckb': 'وڵات',
@@ -226,25 +225,25 @@ const Map<String, Map<String, String>> _t = {
     'ar': 'إقامة {name} بعد',
     'en': '{name} iqama in',
     'fa': '{name}: مانده تا اقامه',
-    'tr': '{name} kametine',
+    'tr': '{name} kametine kalan',
     'ckb': 'ماوە بۆ قامەتی {name}',
   },
   // ---- Location service ----
   'loc_service_disabled': {
     'ar': 'خدمة الموقع غير مفعّلة على الهاتف', 'en': 'Location service is off on the phone',
-    'fa': 'سرویس موقعیت روی گوشی خاموش است', 'tr': 'Telefonda konum servisi kapalı',
+    'fa': 'موقعیت مکانی گوشی خاموش است', 'tr': 'Telefonun konum özelliği kapalı',
     'ckb': 'خزمەتگوزاری شوێن لەسەر مۆبایل کوژاوەتەوە',
   },
   'loc_denied': {
-    'ar': 'تم رفض إذن الموقع', 'en': 'Location permission denied',
-    'fa': 'مجوز موقعیت رد شد', 'tr': 'Konum izni reddedildi',
+    'ar': 'تم رفض إذن الموقع', 'en': 'Location permission was not given',
+    'fa': 'اجازه دسترسی به موقعیت مکانی داده نشد', 'tr': 'Konum izni verilmedi',
     'ckb': 'مۆڵەتی شوێن ڕەتکرایەوە',
   },
   'loc_denied_forever': {
     'ar': 'إذن الموقع مرفوض دائمًا، فعّله من إعدادات الهاتف',
-    'en': 'Location permission permanently denied; enable it in phone settings',
-    'fa': 'مجوز موقعیت برای همیشه رد شده؛ از تنظیمات گوشی فعال کنید',
-    'tr': 'Konum izni kalıcı olarak reddedildi; telefon ayarlarından açın',
+    'en': 'Location permission is blocked. Turn it on in the phone settings',
+    'fa': 'دسترسی به موقعیت مکانی مسدود است؛ آن را از تنظیمات گوشی فعال کنید',
+    'tr': 'Konum izni engellenmiş. Telefon ayarlarından açın',
     'ckb': 'مۆڵەتی شوێن بۆ هەمیشە ڕەتکراوەتەوە؛ لە ڕێکخستنی مۆبایل چالاکی بکە',
   },
   'loc_updated': {
@@ -254,7 +253,7 @@ const Map<String, Map<String, String>> _t = {
   },
   'loc_failed': {
     'ar': 'تعذّر الحصول على الموقع: ', 'en': 'Could not get location: ',
-    'fa': 'دریافت موقعیت ممکن نشد: ', 'tr': 'Konum alınamadı: ',
+    'fa': 'موقعیت مکانی پیدا نشد: ', 'tr': 'Konum alınamadı: ',
     'ckb': 'نەتوانرا شوێن وەربگیرێت: ',
   },
   'my_location': {
@@ -270,27 +269,142 @@ const Map<String, Map<String, String>> _t = {
     'ar': 'طريقة الحساب', 'en': 'Calculation method', 'fa': 'روش محاسبه',
     'tr': 'Hesaplama yöntemi', 'ckb': 'شێوازی ژمێریاری',
   },
-  'umm_alqura': {
-    'ar': 'أم القرى', 'en': 'Umm al-Qura', 'fa': 'ام‌القری',
-    'tr': 'Ummü’l-Kura', 'ckb': 'ئوم ئەلقورا',
+  'method_automatic': {
+    'ar': 'تلقائيًا حسب الدولة: {country}',
+    'en': 'Automatic for {country}',
+    'fa': 'خودکار بر اساس کشور: {country}',
+    'tr': 'Ülkeye göre otomatik: {country}',
+    'ckb': 'خۆکار بەپێی وڵات: {country}',
+  },
+  'method_fajr': {
+    'ar': 'الفجر {a}',
+    'en': 'Fajr {a}',
+    'fa': 'صبح {a}',
+    'tr': 'Sabah {a}',
+    'ckb': 'بەیانی {a}',
+  },
+  'method_isha': {
+    'ar': 'العشاء {a}',
+    'en': 'Isha {a}',
+    'fa': 'عشا {a}',
+    'tr': 'Yatsı {a}',
+    'ckb': 'عیشا {a}',
+  },
+  'method_isha_minutes': {
+    'ar': 'العشاء بعد المغرب بـ {n} دقيقة',
+    'en': 'Isha {n} minutes after Maghrib',
+    'fa': 'عشا {n} دقیقه پس از مغرب',
+    'tr': 'Yatsı akşamdan {n} dakika sonra',
+    'ckb': 'عیشا {n} خولەک دوای مەغریب',
+  },
+  'method_seasonal': {
+    'ar': 'الفجر والعشاء حسب فصول السنة',
+    'en': 'Fajr and Isha follow the seasons',
+    'fa': 'صبح و عشا بر اساس فصل‌های سال',
+    'tr': 'Sabah ve yatsı mevsimlere göre',
+    'ckb': 'بەیانی و عیشا بەپێی وەرزەکانی ساڵ',
+  },
+  'asr_time': {
+    'ar': 'وقت العصر',
+    'en': 'Asr time',
+    'fa': 'وقت نماز عصر',
+    'tr': 'İkindi vakti',
+    'ckb': 'کاتی عەسر',
+  },
+  'asr_standard': {
+    'ar': 'الوقت الأول',
+    'en': 'First time',
+    'fa': 'وقت اول',
+    'tr': 'Birinci vakit (asr-ı evvel)',
+    'ckb': 'کاتی یەکەم',
+  },
+  'asr_standard_note': {
+    'ar': 'الشافعي والمالكي والحنبلي',
+    'en': 'Shafi, Maliki and Hanbali',
+    'fa': 'شافعی، مالکی و حنبلی',
+    'tr': 'Şafii, Maliki ve Hanbeli',
+    'ckb': 'شافیعی و مالیکی و حەنبەلی',
+  },
+  'asr_hanafi': {
+    'ar': 'الوقت الثاني (أبعد)',
+    'en': 'Second time (later)',
+    'fa': 'وقت دوم (دیرتر)',
+    'tr': 'İkinci vakit (asr-ı sani)',
+    'ckb': 'کاتی دووەم (درەنگتر)',
+  },
+  'asr_hanafi_note': {
+    'ar': 'الحنفي',
+    'en': 'Hanafi',
+    'fa': 'حنفی',
+    'tr': 'Hanefi',
+    'ckb': 'حەنەفی',
+  },
+  'phone_clock_note': {
+    'ar': 'الأوقات معروضة بساعة هاتفك الحالية. عند وصولك إلى هذه المدينة تتغير ساعة الهاتف وتظهر الأوقات بتوقيتها.',
+    'en': 'Times are shown on your phone\'s current clock. When you arrive and the phone changes to local time, they will follow it.',
+    'fa': 'وقت‌ها با ساعت کنونی گوشی شما نشان داده می‌شوند. وقتی به این شهر برسید و ساعت گوشی عوض شود، به وقت همان‌جا دیده می‌شوند.',
+    'tr': 'Vakitler telefonunuzun şu anki saatine göre gösterilir. Oraya varıp telefon yerel saate geçince vakitler de yerel saate döner.',
+    'ckb': 'کاتەکان بە کاتژمێری ئێستای مۆبایلەکەت پیشان دەدرێن. کاتێک دەگەیتە ئەم شارە و کاتژمێری مۆبایل دەگۆڕێت، بە کاتی ئەوێ دەردەکەون.',
+  },
+  'almost_qibla': {
+    'ar': 'اقتربت جدًا، أدر الهاتف قليلًا',
+    'en': 'Very close, turn slightly',
+    'fa': 'خیلی نزدیک است، کمی بچرخانید',
+    'tr': 'Çok yakın, biraz daha çevirin',
+    'ckb': 'زۆر نزیکە، کەمێک بیسووڕێنە',
+  },
+  'qibla_unsure': {
+    'ar': 'قريب من القبلة، لكن البوصلة غير دقيقة الآن',
+    'en': 'Near the Qibla, but the compass is not accurate now',
+    'fa': 'نزدیک قبله، اما قطب‌نما اکنون دقیق نیست',
+    'tr': 'Kıbleye yakın, ama pusula şu an doğru değil',
+    'ckb': 'نزیکی قیبلەیە، بەڵام قیبلەنما ئێستا ورد نییە',
+  },
+  'compass_good': {
+    'ar': 'البوصلة دقيقة',
+    'en': 'The compass is accurate',
+    'fa': 'قطب‌نما دقیق است',
+    'tr': 'Pusula doğru çalışıyor',
+    'ckb': 'قیبلەنما وردە',
+  },
+  'compass_uncalibrated': {
+    'ar': 'البوصلة تحتاج إلى معايرة',
+    'en': 'The compass needs calibrating',
+    'fa': 'قطب‌نما باید تنظیم شود',
+    'tr': 'Pusulanın ayarlanması gerekiyor',
+    'ckb': 'قیبلەنما پێویستی بە ڕاستکردنەوەیە',
+  },
+  'compass_disturbed': {
+    'ar': 'معدن أو مغناطيس يؤثر على البوصلة',
+    'en': 'Metal or a magnet is affecting the compass',
+    'fa': 'فلز یا آهنربا روی قطب‌نما اثر گذاشته است',
+    'tr': 'Metal veya mıknatıs pusulayı etkiliyor',
+    'ckb': 'کانزا یان موگناتیس کار لە قیبلەنما دەکات',
+  },
+  'compass_disturbed_hint': {
+    'ar': 'ابتعد عن المعادن والأجهزة، وانزع غطاء الهاتف إن كان فيه مغناطيس',
+    'en': 'Move away from metal and devices, and take off a phone case that has a magnet',
+    'fa': 'از فلز و دستگاه‌ها دور شوید و اگر قاب گوشی آهنربا دارد آن را بردارید',
+    'tr': 'Metal ve cihazlardan uzaklaşın, mıknatıslı kılıf varsa çıkarın',
+    'ckb': 'لە کانزا و ئامێرەکان دوور بکەوەرەوە، و ئەگەر بەرگی مۆبایلەکە موگناتیسی تێدایە لایببە',
   },
   'alarm_permissions': {
-    'ar': 'أذونات التنبيه', 'en': 'Alarm permissions', 'fa': 'مجوزهای هشدار',
+    'ar': 'أذونات التنبيه', 'en': 'Alarm permissions', 'fa': 'مجوزهای زنگ',
     'tr': 'Alarm izinleri', 'ckb': 'مۆڵەتەکانی ئاگادارکەرەوە',
   },
   'permissions_desc': {
     'ar': 'لضمان عمل المنبه دائمًا',
     'en': 'So the alarm always works',
-    'fa': 'تا هشدار همیشه کار کند',
+    'fa': 'تا زنگ همیشه کار کند',
     'tr': 'Alarmın her zaman çalışması için',
     'ckb': 'بۆ ئەوەی ئاگادارکەرەوە هەمیشە کار بکات',
   },
   'app_version': {
-    'ar': 'إشراق • إصدار 1.3',
-    'en': 'Ishraq • version 1.3',
-    'fa': 'اشراق • نسخه 1.3',
-    'tr': 'İşrak • sürüm 1.3',
-    'ckb': 'ئیشراق • وەشانی 1.3',
+    'ar': 'إشراق • إصدار 1.4',
+    'en': 'Ishraq • version 1.4',
+    'fa': 'اشراق • نسخه 1.4',
+    'tr': 'İşrak • sürüm 1.4',
+    'ckb': 'ئیشراق • وەشانی 1.4',
   },
   // ---- Calendar ----
   'prayer_times': {
@@ -298,20 +412,20 @@ const Map<String, Map<String, String>> _t = {
     'tr': 'Namaz Vakitleri', 'ckb': 'کاتەکانی نوێژ',
   },
   'events': {
-    'ar': 'المناسبات', 'en': 'Events', 'fa': 'رویدادها', 'tr': 'Etkinlikler',
+    'ar': 'المناسبات', 'en': 'Events', 'fa': 'مناسبت‌ها', 'tr': 'Etkinlikler',
     'ckb': 'بۆنەکان',
   },
   'no_events': {
     'ar': 'لا توجد مناسبات في هذا اليوم', 'en': 'No events on this day',
-    'fa': 'رویدادی در این روز نیست', 'tr': 'Bu günde etkinlik yok',
+    'fa': 'این روز مناسبتی ندارد', 'tr': 'Bu günde etkinlik yok',
     'ckb': 'هیچ بۆنەیەک لەم ڕۆژەدا نییە',
   },
   'add_event': {
-    'ar': 'إضافة مناسبة', 'en': 'Add event', 'fa': 'افزودن رویداد',
+    'ar': 'إضافة مناسبة', 'en': 'Add event', 'fa': 'افزودن مناسبت',
     'tr': 'Etkinlik ekle', 'ckb': 'زیادکردنی بۆنە',
   },
   'title_label': {
-    'ar': 'العنوان', 'en': 'Title', 'fa': 'عنوان', 'tr': 'Başlık', 'ckb': 'ناونیشان',
+    'ar': 'اسم المناسبة', 'en': 'Event name', 'fa': 'نام مناسبت', 'tr': 'Etkinlik adı', 'ckb': 'ناوی بۆنە',
   },
   'note_optional': {
     'ar': 'ملاحظة (اختياري)', 'en': 'Note (optional)', 'fa': 'یادداشت (اختیاری)',
@@ -417,7 +531,7 @@ const Map<String, Map<String, String>> _t = {
   'fajr_alarm_off': {
     'ar': 'منبه الفجر متوقف',
     'en': 'The Fajr alarm is off',
-    'fa': 'هشدار فجر خاموش است',
+    'fa': 'زنگ اذان صبح خاموش است',
     'tr': 'Sabah alarmı kapalı',
     'ckb': 'ئاگادارکەرەوەی بەیانی کوژاوەتەوە',
   },
@@ -481,7 +595,7 @@ const Map<String, Map<String, String>> _t = {
     'ar': 'العودة إلى الصوت الأصلي',
     'en': 'Use the original sound',
     'fa': 'بازگشت به صدای اصلی',
-    'tr': 'Özgün sese dön',
+    'tr': 'Orijinal sese dön',
     'ckb': 'گەڕانەوە بۆ دەنگی ڕەسەن',
   },
   'sound_changed': {
@@ -557,7 +671,7 @@ const Map<String, Map<String, String>> _t = {
   'delete_event': {
     'ar': 'حذف المناسبة',
     'en': 'Delete event',
-    'fa': 'حذف رویداد',
+    'fa': 'حذف مناسبت',
     'tr': 'Etkinliği sil',
     'ckb': 'سڕینەوەی بۆنە',
   },
@@ -599,7 +713,7 @@ const Map<String, Map<String, String>> _t = {
   'notify_body': {
     'ar': 'اضغط لإيقاف المنبه',
     'en': 'Tap to stop the alarm',
-    'fa': 'برای توقف هشدار بزنید',
+    'fa': 'برای قطع زنگ، اینجا بزنید',
     'tr': 'Alarmı durdurmak için dokunun',
     'ckb': 'بۆ وەستاندنی ئاگادارکەرەوە دەستی لێ بدە',
   },
@@ -614,7 +728,7 @@ const Map<String, Map<String, String>> _t = {
     'ar': 'حيّ على الصلاة',
     'en': 'Come to prayer',
     'fa': 'بشتابید به سوی نماز',
-    'tr': 'Haydi namaza',
+    'tr': 'Haydin namaza',
     'ckb': 'وەرن بۆ نوێژ',
   },
   'get_ready': {

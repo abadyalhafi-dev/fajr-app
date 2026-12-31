@@ -1,46 +1,50 @@
 import 'package:adhan/adhan.dart';
+import 'package:hijri/hijri_calendar.dart';
 import 'storage_service.dart';
 
-/// One prayer with its Arabic name, key, and time.
+/// One prayer of a day.
 class PrayerSlot {
   final String key; // fajr, dhuhr, asr, maghrib, isha
-  final String arabicName;
   final DateTime time;
 
   PrayerSlot({
     required this.key,
-    required this.arabicName,
     required this.time,
   });
 }
 
-/// Calculates prayer times fully offline using the Umm al-Qura method.
+/// Calculates prayer times fully offline, by the method of the saved place's country.
 class PrayerService {
   final StorageService _storage = StorageService();
 
-  static const Map<String, String> arabicNames = {
-    'fajr': 'الفجر',
-    'sunrise': 'الشروق',
-    'dhuhr': 'الظهر',
-    'asr': 'العصر',
-    'maghrib': 'المغرب',
-    'isha': 'العشاء',
-  };
-
-  /// Returns the 5 daily prayers (plus we keep sunrise internally) for a date.
+  /// The five prayers of a date, for the saved place and its method.
   List<PrayerSlot> prayersForDate(DateTime date) {
-    final coords = Coordinates(_storage.latitude, _storage.longitude);
-    final params = CalculationMethod.umm_al_qura.getParameters();
-    params.madhab = Madhab.shafi; // standard for Asr in the Gulf
+    PrayerTimes calculate(double latitude) => PrayerTimes(
+          Coordinates(latitude, _storage.longitude),
+          DateComponents(date.year, date.month, date.day),
+          _storage.method.parameters(
+            isHanafi: _storage.isHanafiAsr,
+            isRamadan: _isRamadan(date),
+            latitude: latitude,
+          ),
+        );
 
-    final dateComponents = DateComponents(date.year, date.month, date.day);
-    final pt = PrayerTimes(coords, dateComponents, params);
+    PrayerTimes? pt;
+    try {
+      pt = calculate(_storage.latitude);
+    } catch (_) {
+      // Handled below.
+    }
+    // Near the poles the sun may not rise or set at all, or hardly does. Use
+    // the times of the nearest place with a normal day.
+    if (pt == null || !_isInOrder(pt)) {
+      pt = calculate(_storage.latitude.clamp(-60.0, 60.0).toDouble());
+    }
 
     PrayerSlot build(String key, DateTime t) {
       final adj = _storage.prayerAdjustment(key);
       return PrayerSlot(
         key: key,
-        arabicName: arabicNames[key]!,
         time: t.add(Duration(minutes: adj)),
       );
     }
@@ -52,6 +56,20 @@ class PrayerService {
       build('maghrib', pt.maghrib),
       build('isha', pt.isha),
     ];
+  }
+
+  static bool _isInOrder(PrayerTimes t) =>
+      t.fajr.isBefore(t.dhuhr) &&
+      t.dhuhr.isBefore(t.asr) &&
+      t.asr.isBefore(t.maghrib) &&
+      t.maghrib.isBefore(t.isha);
+
+  static bool _isRamadan(DateTime date) {
+    try {
+      return HijriCalendar.fromDate(date).hMonth == 9;
+    } catch (_) {
+      return false;
+    }
   }
 
   /// Returns the next upcoming prayer (looks into tomorrow if needed).

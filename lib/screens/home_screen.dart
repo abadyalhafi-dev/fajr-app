@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hijri/hijri_calendar.dart';
 
-import '../data/cities.dart';
 import '../l10n/strings.dart';
 import '../services/prayer_service.dart';
 import '../services/storage_service.dart';
@@ -117,7 +116,7 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               ScreenTitle(tr('app_title')),
-              Text(displayCity(_storage.cityName),
+              Text(_storage.placeLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

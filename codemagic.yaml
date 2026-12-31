@@ -17,7 +17,7 @@ workflows:
         script: |
           set -e
           flutter analyze --no-fatal-infos --no-fatal-warnings
-          flutter test test/alarm_plan_test.dart test/app_test.dart
+          flutter test test/alarm_plan_test.dart test/app_test.dart test/places_test.dart
       - name: Draw every screen
         # Makes a picture of each screen to look at. It never blocks a build.
         ignore_failure: true

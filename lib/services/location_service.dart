@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:geolocator/geolocator.dart';
 import 'storage_service.dart';
 import '../data/cities.dart';
@@ -39,36 +38,14 @@ class LocationService {
           accuracy: LocationAccuracy.high,
         ),
       );
-      // Name the location by the nearest city in our offline list, so the
-      // home screen shows where the user actually is (not the old label).
-      final name = _nearestCityName(pos.latitude, pos.longitude);
+      // Name the place after the nearest city in the list, unless even that one
+      // is far away.
+      final near = nearestCity(pos.latitude, pos.longitude);
+      final name = near.km <= 120 ? near.city.ar : kUnnamedPlace;
       await _storage.saveLocation(pos.latitude, pos.longitude, name);
       return LocationResult(true, trp('loc_updated', {'city': displayCity(name)}));
     } catch (e) {
       return LocationResult(false, tr('loc_failed') + e.toString());
     }
-  }
-
-  /// Nearest city (by name) from the offline dataset. Works without internet.
-  String _nearestCityName(double lat, double lng) {
-    String best = tr('my_location');
-    double bestDist = double.infinity;
-    for (final country in kCountries) {
-      for (final city in country.cities) {
-        final d = _distSq(lat, lng, city.lat, city.lng);
-        if (d < bestDist) {
-          bestDist = d;
-          best = city.ar;
-        }
-      }
-    }
-    return best;
-  }
-
-  // Squared equirectangular distance — accurate enough for nearest-city.
-  double _distSq(double lat1, double lng1, double lat2, double lng2) {
-    final dLat = lat1 - lat2;
-    final dLng = (lng1 - lng2) * math.cos(lat1 * math.pi / 180);
-    return dLat * dLat + dLng * dLng;
   }
 }

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:fajr_app/l10n/strings.dart';
+import 'package:fajr_app/services/compass_service.dart';
 import 'package:fajr_app/services/storage_service.dart';
 import 'package:fajr_app/theme/app_theme.dart';
 import 'package:flutter/material.dart';
@@ -37,6 +38,15 @@ Future<void> sampleData() async {
   });
   await StorageService().init();
 }
+
+/// A compass reading in Doha, where the field is normally 44 microtesla.
+CompassReading compass(double heading,
+        {double strength = 44, int accuracy = 3}) =>
+    CompassReading(
+        heading: heading,
+        strength: strength,
+        expectedStrength: 44,
+        accuracy: accuracy);
 
 /// One phone screen with the app's own look around [child].
 class Phone extends StatelessWidget {

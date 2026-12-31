@@ -10,7 +10,7 @@ subprojects {
     project.buildDir = "${rootProject.buildDir}/${project.name}"
 }
 
-// Namespace auto-fix for older plugins (e.g. flutter_compass) that don't
+// Namespace auto-fix for older plugins that don't
 // declare one. MUST be registered before evaluationDependsOn below, otherwise
 // the project is already evaluated and afterEvaluate throws.
 subprojects {

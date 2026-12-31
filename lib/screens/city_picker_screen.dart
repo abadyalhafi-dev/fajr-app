@@ -8,9 +8,9 @@ import '../theme/app_theme.dart';
 import '../widgets/drawings.dart';
 import '../widgets/ui.dart';
 
-/// Manual city picker: choose a country from a dropdown, then a city from the
-/// list below (with search). Saves the city's coordinates for offline prayer
-/// calculation — no location permission needed.
+/// Manual city picker: type a name to search every country, or choose a country
+/// and then a city from the list below. Saves the city's coordinates for
+/// offline prayer calculation — no location permission needed.
 class CityPickerScreen extends StatefulWidget {
   const CityPickerScreen({super.key});
 
@@ -23,18 +23,8 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
   final AlarmService _alarm = AlarmService();
   final TextEditingController _searchCtrl = TextEditingController();
 
-  late CountryEntry _country;
+  late CountryEntry _country = _storage.country;
   String _query = '';
-
-  @override
-  void initState() {
-    super.initState();
-    // Default to the country whose city matches the saved name, else first.
-    _country = kCountries.firstWhere(
-      (c) => c.cities.any((city) => city.ar == _storage.cityName),
-      orElse: () => kCountries.first,
-    );
-  }
 
   @override
   void dispose() {
@@ -42,14 +32,10 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     super.dispose();
   }
 
-  List<CityEntry> get _visibleCities {
-    if (_query.trim().isEmpty) return _country.cities;
-    final q = _query.trim().toLowerCase();
-    return _country.cities
-        .where((c) =>
-            c.ar.contains(_query.trim()) || c.en.toLowerCase().contains(q))
-        .toList();
-  }
+  List<({CountryEntry country, CityEntry city})> get _visibleCities =>
+      _query.trim().isEmpty
+          ? [for (final c in _country.cities) (country: _country, city: c)]
+          : findCities(_query);
 
   Future<void> _selectCity(CityEntry city) async {
     await _storage.saveLocation(city.lat, city.lng, city.ar);
@@ -90,32 +76,6 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
             child: AppCard(
               child: Column(
                 children: [
-                  Semantics(
-                    label: tr('country'),
-                    child: DropdownButtonHideUnderline(
-                      child: DropdownButton<CountryEntry>(
-                        value: _country,
-                        isExpanded: true,
-                        dropdownColor: p.card,
-                        borderRadius: BorderRadius.circular(16),
-                        icon: AppIcon(AppIcons.down, size: 20, color: p.line),
-                        style: words,
-                        items: [
-                          for (final c in kCountries)
-                            DropdownMenuItem(value: c, child: Text(c.label)),
-                        ],
-                        onChanged: (c) {
-                          if (c == null) return;
-                          setState(() {
-                            _country = c;
-                            _searchCtrl.clear();
-                            _query = '';
-                          });
-                        },
-                      ),
-                    ),
-                  ),
-                  Divider(height: 1, color: p.edge),
                   Row(
                     children: [
                       AppIcon(AppIcons.search, size: 22, color: p.line),
@@ -123,6 +83,7 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
                       Expanded(
                         child: TextField(
                           controller: _searchCtrl,
+                          textInputAction: TextInputAction.search,
                           style: words,
                           onChanged: (v) => setState(() => _query = v),
                           decoration: InputDecoration(
@@ -134,6 +95,34 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
                       ),
                     ],
                   ),
+                  if (_query.trim().isEmpty) ...[
+                    Divider(height: 1, color: p.edge),
+                    Semantics(
+                      label: tr('country'),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<CountryEntry>(
+                          value: _country,
+                          isExpanded: true,
+                          dropdownColor: p.card,
+                          borderRadius: BorderRadius.circular(16),
+                          icon: AppIcon(AppIcons.down, size: 20, color: p.line),
+                          style: words,
+                          items: [
+                            for (final c in kCountries)
+                              DropdownMenuItem(value: c, child: Text(c.label)),
+                          ],
+                          onChanged: (c) {
+                            if (c == null) return;
+                            setState(() {
+                              _country = c;
+                              _searchCtrl.clear();
+                              _query = '';
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),
@@ -152,7 +141,8 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
                         child: Column(
                           children: [
                             for (int i = 0; i < cities.length; i++)
-                              _cityRow(p, cities[i], i > 0),
+                              _cityRow(p, cities[i].country, cities[i].city,
+                                  i > 0),
                           ],
                         ),
                       ),
@@ -164,14 +154,18 @@ class _CityPickerScreenState extends State<CityPickerScreen> {
     );
   }
 
-  Widget _cityRow(Palette p, CityEntry city, bool divider) {
-    final isCurrent = city.ar == _storage.cityName;
+  Widget _cityRow(
+      Palette p, CountryEntry country, CityEntry city, bool divider) {
+    // Two countries can have a city of the same name.
+    final isCurrent =
+        city.ar == _storage.cityName && country.code == _storage.country.code;
     return SettingRow(
       leading: StarIcon(
           size: 18,
           fill: isCurrent ? p.amber : null,
           stroke: isCurrent ? null : p.line),
       title: city.label,
+      subtitle: _query.trim().isEmpty ? null : country.label,
       bold: isCurrent,
       divider: divider,
       trailing: isCurrent

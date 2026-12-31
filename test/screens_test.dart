@@ -6,6 +6,7 @@ import 'package:fajr_app/screens/alarm_settings_screen.dart';
 import 'package:fajr_app/screens/calendar_screen.dart';
 import 'package:fajr_app/screens/city_picker_screen.dart';
 import 'package:fajr_app/screens/home_screen.dart';
+import 'package:fajr_app/screens/method_screen.dart';
 import 'package:fajr_app/screens/qibla_screen.dart';
 import 'package:fajr_app/screens/settings_screen.dart';
 import 'package:fajr_app/services/alarm_service.dart';
@@ -39,7 +40,7 @@ List<Widget> _mainScreens() => [
       _tab(1, CalendarScreen(clock: _at(13, 23))),
       _tab(2, AlarmSettingsScreen(clock: _at(13, 23))),
       _tab(3, const SettingsScreen()),
-      const Material(child: QiblaView(heading: 210)),
+      Material(child: QiblaView(reading: compass(210))),
       AlarmRingingScreen(alarm: _alarm('main:fajr')),
     ];
 
@@ -47,8 +48,15 @@ List<Widget> _otherMoments() => [
       _tab(0, HomeScreen(clock: _at(3, 10))), // before Fajr
       _tab(0, HomeScreen(clock: _at(14, 41))), // between Asr and its iqama
       _tab(0, HomeScreen(clock: _at(21, 30))), // after Isha
-      const Material(child: QiblaView(heading: 252)),
+      Material(child: QiblaView(reading: compass(252))),
       AlarmRingingScreen(alarm: _alarm('pre:fajr')),
+      const CityPickerScreen(),
+    ];
+
+List<Widget> _newIn14() => [
+      Material(child: QiblaView(reading: compass(210, accuracy: 0))),
+      Material(child: QiblaView(reading: compass(252, strength: 96))),
+      MethodScreen(clock: _at(13, 23)),
       const CityPickerScreen(),
     ];
 
@@ -124,8 +132,13 @@ void main() {
             _tab(3, const SettingsScreen()),
           ],
           size: const Size(390, 1300)));
+  testWidgets('new in 1.4', (t) => _draw(t, '6_new', _newIn14()));
   // A small phone with large letters, in every language.
   for (final lang in kSupportedLangs) {
+    testWidgets(
+        'new in 1.4, small phone in $lang',
+        (t) => _draw(t, '7_new_small_$lang', _newIn14(),
+            lang: lang, size: const Size(360, 680), textScale: 1.3));
     testWidgets(
         'small phone in $lang',
         (t) => _draw(t, '5_small_$lang', _mainScreens(),

@@ -1,7 +1,7 @@
 name: fajr_app
 description: "إشراق - Ishraq, prayer times and Fajr alarm"
 publish_to: 'none'
-version: 1.3.0+1
+version: 1.4.0+1
 
 environment:
   sdk: '>=3.3.0 <4.0.0'
@@ -14,11 +14,8 @@ dependencies:
   flutter_localizations:
     sdk: flutter
 
-  # Prayer time calculation (offline, Umm al-Qura) + Qibla direction
+  # Prayer time calculation (offline) + Qibla direction
   adhan: 2.0.0+1
-
-  # Compass sensor for Qibla direction
-  flutter_compass: 0.8.1
 
   # Native alarm engine (rings even when app is killed)
   alarm: 5.15.0

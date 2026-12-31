@@ -3,18 +3,17 @@ import 'dart:math' as math;
 import 'package:adhan/adhan.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_compass/flutter_compass.dart';
 
-import '../data/cities.dart';
 import '../l10n/strings.dart';
+import '../services/compass_service.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/drawings.dart';
 import '../widgets/ui.dart';
 
 /// Qibla compass: shows the direction to the Kaaba from the saved location.
-/// The bearing comes from the adhan package; the live heading comes from the
-/// device magnetometer via flutter_compass.
+/// Both the bearing (adhan package) and the phone's direction
+/// ([CompassService]) are measured from true north.
 class QiblaScreen extends StatefulWidget {
   const QiblaScreen({super.key});
 
@@ -23,40 +22,38 @@ class QiblaScreen extends StatefulWidget {
 }
 
 class _QiblaScreenState extends State<QiblaScreen> {
-  final Stream<CompassEvent>? _compass = FlutterCompass.events;
+  final StorageService _storage = StorageService();
+  late final Stream<CompassReading> _compass =
+      CompassService.readings(_storage.latitude, _storage.longitude);
 
   @override
-  Widget build(BuildContext context) {
-    final compass = _compass;
-    return Scaffold(
-      backgroundColor: context.palette.top,
-      body: compass == null
-          ? QiblaView(message: tr('compass_unavailable'))
-          : StreamBuilder<CompassEvent>(
-              stream: compass,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return QiblaView(message: tr('compass_read_error'));
-                }
-                if (!snapshot.hasData) return const QiblaView();
-                final heading = snapshot.data!.heading;
-                return heading == null
-                    ? QiblaView(message: tr('compass_unavailable'))
-                    : QiblaView(heading: heading);
-              },
-            ),
-    );
-  }
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: context.palette.top,
+        body: StreamBuilder<CompassReading>(
+          stream: _compass,
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              final error = snapshot.error;
+              final missing =
+                  error is PlatformException && error.code == 'no_compass';
+              return QiblaView(
+                  message:
+                      tr(missing ? 'compass_unavailable' : 'compass_read_error'));
+            }
+            return QiblaView(reading: snapshot.data);
+          },
+        ),
+      );
 }
 
 /// The screen's content for one compass reading.
 class QiblaView extends StatefulWidget {
-  /// Where the phone points, in degrees from north. Null while waiting.
-  final double? heading;
+  /// Null while waiting for the first reading.
+  final CompassReading? reading;
 
   /// Shown instead of the compass.
   final String? message;
-  const QiblaView({super.key, this.heading, this.message});
+  const QiblaView({super.key, this.reading, this.message});
 
   @override
   State<QiblaView> createState() => _QiblaViewState();
@@ -67,23 +64,37 @@ class _QiblaViewState extends State<QiblaView> {
   late final double _qibla =
       Qibla(Coordinates(_storage.latitude, _storage.longitude)).direction;
 
+  bool _facing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateFacing();
+  }
+
+  @override
+  void didUpdateWidget(QiblaView old) {
+    super.didUpdateWidget(old);
+    final before = _facing;
+    _updateFacing();
+    // A small tap in the hand on reaching the Qibla.
+    if (_facing && !before) HapticFeedback.mediumImpact();
+  }
+
   /// How far to turn: negative = left, positive = right, within ±180.
   double _turn(double heading) {
     final d = (_qibla - heading) % 360;
     return d > 180 ? d - 360 : d;
   }
 
-  static bool _facing(double turn) => turn.abs() < 5;
-
-  @override
-  void didUpdateWidget(QiblaView old) {
-    super.didUpdateWidget(old);
-    final before = old.heading, now = widget.heading;
-    if (now == null || !_facing(_turn(now))) return;
-    // A small tap in the hand on reaching the Qibla.
-    if (before == null || !_facing(_turn(before))) {
-      HapticFeedback.mediumImpact();
-    }
+  /// Facing means within 3 degrees, and only when the compass can be trusted.
+  /// Reaching it takes a little more than keeping it, so the gold light does
+  /// not flicker at the edge.
+  void _updateFacing() {
+    final reading = widget.reading;
+    _facing = reading != null &&
+        reading.state == CompassState.good &&
+        _turn(reading.heading).abs() < (_facing ? 3 : 2.5);
   }
 
   @override
@@ -131,14 +142,26 @@ class _QiblaViewState extends State<QiblaView> {
         ),
       );
     }
-    final heading = widget.heading;
-    if (heading == null) {
+    final reading = widget.reading;
+    if (reading == null) {
       return const Center(
           child: CircularProgressIndicator(color: Palette.topAmber));
     }
 
+    final heading = reading.heading;
     final turn = _turn(heading);
-    final facing = _facing(turn);
+    final facing = _facing;
+    final String instruction;
+    if (facing) {
+      instruction = tr('facing_qibla');
+    } else if (turn.abs() < 3) {
+      // Close, but the compass is not reliable enough to say so.
+      instruction = reading.state == CompassState.good
+          ? tr('almost_qibla')
+          : tr('qibla_unsure');
+    } else {
+      instruction = tr(turn > 0 ? 'turn_right' : 'turn_left');
+    }
     final shownHeading = (heading % 360).round() % 360;
     const quiet = TextStyle(
         fontSize: 16, height: 1.4, color: Palette.onTopMuted);
@@ -146,7 +169,7 @@ class _QiblaViewState extends State<QiblaView> {
     return LayoutBuilder(
       builder: (context, box) {
         final dial =
-            math.min(box.maxWidth - 60, box.maxHeight - 290).clamp(180.0, 340.0);
+            math.min(box.maxWidth - 60, box.maxHeight - 340).clamp(180.0, 340.0);
         return SingleChildScrollView(
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: box.maxHeight),
@@ -157,7 +180,7 @@ class _QiblaViewState extends State<QiblaView> {
                 children: [
                   Text(
                       trp('qibla_from',
-                          {'city': displayCity(_storage.cityName)}),
+                          {'city': _storage.placeLabel}),
                       textAlign: TextAlign.center,
                       style: quiet),
                   Text('${_qibla.round()}°',
@@ -189,10 +212,7 @@ class _QiblaViewState extends State<QiblaView> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  Text(
-                      tr(facing
-                          ? 'facing_qibla'
-                          : (turn > 0 ? 'turn_right' : 'turn_left')),
+                  Text(instruction,
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 24,
@@ -203,15 +223,78 @@ class _QiblaViewState extends State<QiblaView> {
                   Text(trp('current_heading', {'d': '$shownHeading'}),
                       textAlign: TextAlign.center, style: quiet),
                   const SizedBox(height: 16),
-                  Text(tr('calibrate_hint'),
-                      textAlign: TextAlign.center,
-                      style: quiet.copyWith(fontSize: 15)),
+                  _CompassStatus(reading),
                 ],
               ),
             ),
           ),
         );
       },
+    );
+  }
+}
+
+/// Says whether the compass can be trusted, and what to do if not.
+class _CompassStatus extends StatelessWidget {
+  final CompassReading reading;
+  const _CompassStatus(this.reading);
+
+  @override
+  Widget build(BuildContext context) {
+    final state = reading.state;
+    if (state == CompassState.good) {
+      return Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const AppIcon(AppIcons.check, size: 20, color: Palette.onTopMuted),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Text(tr('compass_good'),
+                style: const TextStyle(
+                    fontSize: 15, height: 1.4, color: Palette.onTopMuted)),
+          ),
+        ],
+      );
+    }
+
+    final disturbed = state == CompassState.disturbed;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0x5917132A),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Palette.topAmber, width: 1.5),
+      ),
+      child: Row(
+        children: [
+          const AppIcon(AppIcons.warning, size: 28, color: Palette.topAmber),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(tr(disturbed ? 'compass_disturbed' : 'compass_uncalibrated'),
+                    style: const TextStyle(
+                        fontSize: 17,
+                        height: 1.35,
+                        fontWeight: FontWeight.w800,
+                        color: Palette.onTop)),
+                Text(tr(disturbed ? 'compass_disturbed_hint' : 'calibrate_hint'),
+                    style: const TextStyle(
+                        fontSize: 15, height: 1.4, color: Palette.onTopMuted)),
+                if (disturbed)
+                  Text(
+                      '${reading.strength.round()} / '
+                      '${reading.expectedStrength.round()} µT',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                          fontSize: 14, height: 1.4, color: Palette.onTopMuted)),
+              ],
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -333,5 +416,8 @@ class _DialPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DialPainter old) =>
-      old.heading != heading || old.turn != turn || old.north != north;
+      old.heading != heading ||
+      old.turn != turn ||
+      old.facing != facing ||
+      old.north != north;
 }
