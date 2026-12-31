@@ -8,6 +8,7 @@ import 'l10n/strings.dart';
 import 'main_navigation.dart';
 import 'services/storage_service.dart';
 import 'services/alarm_service.dart';
+import 'services/on_top_permission.dart';
 import 'services/ring_controller.dart';
 import 'services/sound_service.dart';
 import 'screens/alarm_ringing_screen.dart';
@@ -21,14 +22,14 @@ const MethodChannel _nativeChannel = MethodChannel('fajr_app/volume');
 /// OFF. Without it, the Adhan screen won't pop up over the lock screen — only
 /// a notification shows. This checks it and, if missing, asks the user to
 /// enable it (opening the exact settings page).
-Future<void> _ensureFullScreenIntent() async {
+Future<bool> _ensureFullScreenIntent() async {
   try {
     final allowed = await _nativeChannel
             .invokeMethod<bool>('isFullScreenIntentAllowed') ??
         true;
-    if (allowed) return;
+    if (allowed) return true;
     final ctx = navigatorKey.currentContext;
-    if (ctx == null) return;
+    if (ctx == null) return false;
     await showDialog(
       context: ctx,
       builder: (c) => AlertDialog(
@@ -49,6 +50,19 @@ Future<void> _ensureFullScreenIntent() async {
         ],
       ),
     );
+  } catch (_) {}
+  return false;
+}
+
+/// Explains "Appear on top" once. Later it can be found in the settings.
+Future<void> _offerToAppearOnTop() async {
+  try {
+    final storage = StorageService();
+    if (storage.onTopAsked || await canAppearOnTop()) return;
+    final ctx = navigatorKey.currentContext;
+    if (ctx == null || !ctx.mounted) return;
+    await storage.setOnTopAsked();
+    if (ctx.mounted) await askToAppearOnTop(ctx);
   } catch (_) {}
 }
 
@@ -132,7 +146,8 @@ class _FajrAppState extends State<FajrApp> with WidgetsBindingObserver {
     // Give system permission dialogs a moment, then check full-screen alert.
     await Future.delayed(const Duration(milliseconds: 800));
     if (_ring.isRinging) return;
-    await _ensureFullScreenIntent();
+    // One question at a time: the next one waits for the next start.
+    if (await _ensureFullScreenIntent()) await _offerToAppearOnTop();
   }
 
   /// Runs each time the user comes back to the app.

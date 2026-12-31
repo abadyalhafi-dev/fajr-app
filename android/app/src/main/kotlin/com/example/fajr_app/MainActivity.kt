@@ -31,9 +31,14 @@ class MainActivity : FlutterActivity() {
             ).setStreamHandler(it)
         }
 
+        RingGuard.onQuietChanged = { quiet ->
+            channel?.invokeMethod("quietForCall", quiet)
+        }
+
         // Handle calls coming FROM Flutter (full-screen-intent permission).
         channel?.setMethodCallHandler { call, result ->
             when (call.method) {
+                "isQuietForCall" -> result.success(RingGuard.isQuiet)
                 "isFullScreenIntentAllowed" -> result.success(canUseFullScreenIntent())
                 "openFullScreenIntentSettings" -> {
                     openFullScreenIntentSettings()
@@ -46,6 +51,7 @@ class MainActivity : FlutterActivity() {
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
         compass?.stop()
+        RingGuard.onQuietChanged = null
         super.cleanUpFlutterEngine(flutterEngine)
     }
 

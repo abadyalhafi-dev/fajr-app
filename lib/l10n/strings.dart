@@ -83,6 +83,41 @@ const Map<String, Map<String, String>> _t = {
     'tr': 'Alarm ekranının ezan vaktinde kilit ekranının üzerinde görünmesi için tam ekran uyarılarını etkinleştirin. "Ayarları aç" düğmesine dokunun ve uygulamayı etkinleştirin.',
     'ckb': 'بۆ ئەوەی شاشەی ئاگادارکەرەوە لە کاتی بانگدا لەسەر شاشەی داخراو دەربکەوێت، ئاگادارییە تەواوشاشەییەکان چالاک بکە. لە «کردنەوەی ڕێکخستن» بدە و بەرنامەکە چالاک بکە.',
   },
+  'quiet_for_call': {
+    'ar': 'الصوت متوقف حتى تنتهي المكالمة',
+    'en': 'The sound waits until your call ends',
+    'fa': 'صدا تا پایان تماس قطع است',
+    'tr': 'Görüşmeniz bitene kadar ses kapalı',
+    'ckb': 'دەنگ ڕاگیراوە تا پەیوەندییەکە تەواو دەبێت',
+  },
+  'on_top_title': {
+    'ar': 'شاشة المنبه أثناء استخدام الهاتف',
+    'en': 'Alarm screen while you use the phone',
+    'fa': 'صفحه زنگ هنگام کار با گوشی',
+    'tr': 'Telefonu kullanırken alarm ekranı',
+    'ckb': 'شاشەی ئاگادارکەرەوە لە کاتی بەکارهێنانی مۆبایل',
+  },
+  'on_top_body': {
+    'ar': 'حتى تظهر شاشة المنبه وأنت تستخدم الهاتف، اضغط «فتح الإعدادات»، ثم فعّل «الظهور في الأعلى» لتطبيق إشراق. بدون ذلك يظهر إشعار فقط.',
+    'en': 'For the alarm screen to open while you use the phone, tap "Open settings" and turn on "Appear on top" for Ishraq. Without it, only a notification appears.',
+    'fa': 'برای اینکه صفحه زنگ هنگام کار با گوشی باز شود، روی «باز کردن تنظیمات» بزنید و «نمایش روی برنامه‌های دیگر» را برای اشراق فعال کنید. بدون آن فقط یک اعلان دیده می‌شود.',
+    'tr': 'Alarm ekranının telefonu kullanırken de açılması için "Ayarları aç" düğmesine dokunun ve İşrak için "Üstte görüntüle" iznini açın. Bu izin olmadan yalnızca bildirim görünür.',
+    'ckb': 'بۆ ئەوەی شاشەی ئاگادارکەرەوە لە کاتی بەکارهێنانی مۆبایلدا بکرێتەوە، لە «کردنەوەی ڕێکخستن» بدە و «دەرکەوتن لەسەر بەرنامەکانی تر» بۆ ئیشراق چالاک بکە. بەبێ ئەوە تەنها ئاگادارییەک دەردەکەوێت.',
+  },
+  'on_top_blocked_title': {
+    'ar': 'هل منعك الهاتف؟',
+    'en': 'Did the phone block it?',
+    'fa': 'گوشی اجازه نداد؟',
+    'tr': 'Telefon izin vermedi mi?',
+    'ckb': 'مۆبایلەکە ڕێگەی نەدا؟',
+  },
+  'on_top_blocked_body': {
+    'ar': 'اضغط «فتح الإعدادات»، ثم النقاط الثلاث ⋮ في الأعلى، ثم «السماح بالإعدادات المقيدة». بعدها ارجع إلى الإعدادات في إشراق واضغط «أذونات التنبيه».',
+    'en': 'Tap "Open settings", then the three dots ⋮ at the top, then "Allow restricted settings". After that, go back to Settings in Ishraq and tap "Alarm permissions".',
+    'fa': 'روی «باز کردن تنظیمات» بزنید، سپس سه نقطه ⋮ در بالا، سپس «اجازه به تنظیمات محدودشده». بعد به تنظیمات اشراق برگردید و «مجوزهای زنگ» را بزنید.',
+    'tr': '"Ayarları aç" düğmesine, sonra üstteki üç noktaya ⋮, sonra "Kısıtlanmış ayarlara izin ver" seçeneğine dokunun. Ardından İşrak ayarlarına dönüp "Alarm izinleri"ne dokunun.',
+    'ckb': 'لە «کردنەوەی ڕێکخستن» بدە، پاشان سێ خاڵەکە ⋮ لە سەرەوە، پاشان «ڕێگەدان بە ڕێکخستنە سنووردارەکان». دواتر بگەڕێوە بۆ ڕێکخستنی ئیشراق و لە «مۆڵەتەکانی ئاگادارکەرەوە» بدە.',
+  },
   'later': {
     'ar': 'لاحقًا', 'en': 'Later', 'fa': 'بعداً', 'tr': 'Sonra',
     'ckb': 'دواتر',
@@ -400,11 +435,11 @@ const Map<String, Map<String, String>> _t = {
     'ckb': 'بۆ ئەوەی ئاگادارکەرەوە هەمیشە کار بکات',
   },
   'app_version': {
-    'ar': 'إشراق • إصدار 1.4',
-    'en': 'Ishraq • version 1.4',
-    'fa': 'اشراق • نسخه 1.4',
-    'tr': 'İşrak • sürüm 1.4',
-    'ckb': 'ئیشراق • وەشانی 1.4',
+    'ar': 'إشراق • إصدار 1.5',
+    'en': 'Ishraq • version 1.5',
+    'fa': 'اشراق • نسخه 1.5',
+    'tr': 'İşrak • sürüm 1.5',
+    'ckb': 'ئیشراق • وەشانی 1.5',
   },
   // ---- Calendar ----
   'prayer_times': {

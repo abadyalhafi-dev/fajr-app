@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../l10n/strings.dart';
 import '../services/alarm_service.dart';
 import '../services/location_service.dart';
+import '../services/on_top_permission.dart';
 import '../services/storage_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/drawings.dart';
@@ -81,7 +82,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _checkPermissions() async {
     try {
       await _alarm.requestPermissions();
-      if (await _alarm.hasAllPermissions()) {
+      if (!await canAppearOnTop()) {
+        if (mounted) await askToAppearOnTop(context);
+      } else if (await _alarm.hasAllPermissions()) {
         if (mounted) showMessage(context, tr('permissions_ok'));
       } else {
         // Android stops asking after a refusal; only its own page helps then.

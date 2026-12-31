@@ -84,6 +84,11 @@ class StorageService {
   Future<void> setHanafiAsr(bool value) =>
       _prefs.setBool('hanafi_${country.code}', value);
 
+  /// Whether "Appear on top" was already explained when the app started.
+  static const _kOnTopAsked = 'on_top_asked';
+  bool get onTopAsked => _prefs.getBool(_kOnTopAsked) ?? false;
+  Future<void> setOnTopAsked() => _prefs.setBool(_kOnTopAsked, true);
+
   // ---------------- Sounds ----------------
   // New names on purpose. Older versions saved a choice that was never used,
   // and an old forgotten choice must not suddenly replace the adhan.

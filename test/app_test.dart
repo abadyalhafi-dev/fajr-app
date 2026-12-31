@@ -2,6 +2,7 @@ import 'package:alarm/alarm.dart';
 import 'package:fajr_app/data/cities.dart';
 import 'package:fajr_app/l10n/strings.dart';
 import 'package:fajr_app/screens/alarm_ringing_screen.dart';
+import 'package:fajr_app/services/ring_controller.dart';
 import 'package:fajr_app/widgets/drawings.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -58,6 +59,18 @@ void main() {
     appLang.value = 'en';
     expect(displayCity('الدوحة'), 'Doha');
     expect(displayCity('مكان غير معروف'), 'مكان غير معروف');
+  });
+
+  testWidgets('the alarm screen says when a call holds the sound',
+      (tester) async {
+    await tester.pumpWidget(
+        Phone(child: AlarmRingingScreen(alarm: _alarm('main:fajr'))));
+    expect(find.text(tr('better_than_sleep')), findsOneWidget);
+    RingController.instance.quietForCall.value = true;
+    addTearDown(() => RingController.instance.quietForCall.value = false);
+    await tester.pump();
+    expect(find.text(tr('quiet_for_call')), findsOneWidget);
+    expect(find.text(tr('stop')), findsOneWidget);
   });
 
   // The one screen that must always work.

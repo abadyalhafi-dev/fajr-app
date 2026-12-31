@@ -99,11 +99,16 @@ class AlarmRingingScreen extends StatelessWidget {
                                   fontWeight: FontWeight.w700,
                                   color: Palette.topAmber)),
                           const SizedBox(height: 12),
-                          Text(sentence,
-                              style: const TextStyle(
-                                  fontSize: 21,
-                                  height: 1.4,
-                                  color: Palette.onTop)),
+                          ValueListenableBuilder<bool>(
+                            valueListenable:
+                                RingController.instance.quietForCall,
+                            builder: (context, quiet, _) => Text(
+                                quiet ? tr('quiet_for_call') : sentence,
+                                style: const TextStyle(
+                                    fontSize: 21,
+                                    height: 1.4,
+                                    color: Palette.onTop)),
+                          ),
                         ],
                       ),
                     ),

@@ -7,6 +7,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../l10n/strings.dart';
 import 'alarm_plan.dart';
+import 'on_top_permission.dart';
 import 'prayer_service.dart';
 import 'storage_service.dart';
 
@@ -69,7 +70,8 @@ class AlarmService {
   Future<bool> hasAllPermissions() async =>
       await Permission.notification.isGranted &&
       await Permission.scheduleExactAlarm.isGranted &&
-      await Permission.ignoreBatteryOptimizations.isGranted;
+      await Permission.ignoreBatteryOptimizations.isGranted &&
+      await canAppearOnTop();
 
   // ---------------- Scheduling ----------------
 

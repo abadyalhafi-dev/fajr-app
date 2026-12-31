@@ -22,6 +22,9 @@ class RingController {
       ValueNotifier<AlarmSettings?>(null);
   bool get isRinging => ringing.value != null;
 
+  /// True while a phone call holds back the sound. See RingGuard.kt.
+  final ValueNotifier<bool> quietForCall = ValueNotifier<bool>(false);
+
   bool _listening = false;
   bool _stopping = false;
   Timer? _watch;
@@ -36,6 +39,9 @@ class RingController {
     // Volume keys, forwarded by MainActivity, stop a ringing alarm.
     _channel.setMethodCallHandler((call) async {
       if (call.method == 'volumeButtonPressed') await stopRinging();
+      if (call.method == 'quietForCall') {
+        quietForCall.value = call.arguments == true;
+      }
     });
 
     Alarm.ringing.listen((_) => _onLibraryUpdate());
@@ -90,8 +96,19 @@ class RingController {
   }
 
   void _show(AlarmSettings alarm) {
-    if (ringing.value?.id != alarm.id) ringing.value = alarm;
+    if (ringing.value?.id != alarm.id) {
+      ringing.value = alarm;
+      _askIfQuiet();
+    }
     _watch ??= Timer.periodic(const Duration(seconds: 5), (_) => _check());
+  }
+
+  /// The call may have been noticed before this app's screen existed.
+  Future<void> _askIfQuiet() async {
+    try {
+      quietForCall.value =
+          await _channel.invokeMethod<bool>('isQuietForCall') ?? false;
+    } catch (_) {}
   }
 
   /// Safety net: closes the screen if the alarm ended without telling us. It
@@ -107,6 +124,7 @@ class RingController {
   void _clear() {
     _watch?.cancel();
     _watch = null;
+    quietForCall.value = false;
     if (ringing.value == null) return;
     ringing.value = null;
     // An alarm just finished: top the schedule up again.
