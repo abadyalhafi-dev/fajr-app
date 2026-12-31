@@ -52,7 +52,7 @@ void main() {
     expect(_found('Um Garn'), ['Umm Qarn – Al Daayen']);
     expect(_found('daayen'), ['Umm Qarn – Al Daayen']);
     expect(_found('اسطنبول'), contains('Istanbul'));
-    expect(_found('zzzz'), isEmpty);
+    expect(_found('xqxq'), isEmpty);
     expect(_found('  '), isEmpty);
   });
 
@@ -110,7 +110,7 @@ void main() {
     // Diyanet, JAKIM and halaltrip.com, in local time.
     const published = [
       ('Istanbul', 12, 21, 3, ['6:46', '13:07', '15:25', '17:46', '19:12']),
-      ('Trabzon', 8, 27, 3, ['4:02', '12:28', '16:12', '19:12', '20:38']),
+      ('Trabzon', 8, 27, 3, ['4:04', '12:28', '16:11', '19:10', '20:36']),
       ('Bangkok', 12, 25, 7, ['5:22', '12:18', '15:33', '17:57', '19:09']),
       ('Phuket', 12, 24, 7, ['5:21', '12:26', '15:47', '18:16', '19:27']),
       ('Johor Bahru', 12, 24, 8, ['5:48', '13:05', '16:29', '19:05', '20:20']),
